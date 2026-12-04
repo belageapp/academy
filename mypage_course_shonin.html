@@ -1815,6 +1815,10 @@
               <button onclick="window.__reportEdulioComplete && window.__reportEdulioComplete()" class="action-btn" id="edulio-complete-btn" style="flex:1;background:linear-gradient(135deg,#4CAF72,#2E7D47);${(data.externalVideoDone || data.externalVideoPending) ? 'opacity:0.4;cursor:not-allowed;' : ''}" ${(data.externalVideoDone || data.externalVideoPending) ? 'disabled' : ''}>
                 ${data.externalVideoDone ? '✅ 視聴完了・承認済み' : data.externalVideoPending ? '⏳ 管理者の承認待ちです' : '✅ 視聴完了を報告する'}
               </button>
+            </div>
+            <div style="margin-top:12px;padding:10px 12px;background:#FFF8E1;border-radius:8px;font-size:12px;color:var(--text);line-height:1.7;">
+              ログインや視聴で困ったときは、AEGISC-LMS（イージス）ではなく、<strong>ホリスケアアカデミーへ</strong>このページ下の「ご質問・お問い合わせ」からお問い合わせください。
+              <button onclick="window.__openAegiscInquiry && window.__openAegiscInquiry()" style="display:block;margin-top:6px;font-size:12px;padding:4px 10px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;">📬 お問い合わせフォームを開く</button>
             </div>`;
         }
       }
@@ -3581,6 +3585,14 @@
     if (arrow) arrow.classList.toggle('open', !open);
   };
   // トグル開閉
+  // AEGISC-LMS カードの「お問い合わせフォームを開く」：問い合わせ欄を開き、件名を「eラーニング・動画視聴」にする（v1.73.0）
+  window.__openAegiscInquiry = function() {
+    const body = document.getElementById('inquiry-body');
+    if (body && !body.classList.contains('open')) window.toggleSection('inquiry-body');
+    const sel = document.getElementById('inquiry-subject');
+    if (sel) sel.value = 'eラーニング・動画視聴';
+    if (body) body.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   window.toggleSection = function(id) {
     const body = document.getElementById(id);
     const arrow = document.getElementById('arrow-' + id);
