@@ -3061,41 +3061,18 @@
               edulioIssuedAt: appData.edulioIssuedAt || serverTimestamp(),
             });
           } else {
-            const { runTransaction, doc: docRef } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
-            const counterRef = docRef(db, 'counters', 'edulio');
-            const appRef = docRef(db, 'applications', docId);
-            // 申込と採番カウンターを1つのトランザクションで読み書きする（管理画面側の発行と重なっても二重発行しない）
-            await runTransaction(db, async (tx) => {
-              const freshSnap = await tx.get(appRef);
-              const fresh = freshSnap.data() || {};
-              if (fresh.edulioId || fresh.status === 'active') {
-                // 直前に管理画面側で発行・受講開始済み。発番せず、必要なら受講開始だけ記録する
-                if (fresh.status !== 'active') {
-                  tx.update(appRef, { status: 'active', activeAt: serverTimestamp(), edulioIssuedAt: fresh.edulioIssuedAt || serverTimestamp() });
-                }
-                return;
-              }
-              const counterSnap = await tx.get(counterRef);
-              const cdata = counterSnap.exists() ? counterSnap.data() : {};
-              const map = ['aa','jj','dd','kk','zz','cc','tt','jj','uu','aa','ss','ee','vv','mm','ff','xx','bb','ee','yy','hh'];
-              const freeIds = (cdata.freeIds || []).slice().sort();
-              let edulioId, edulioPassword;
-              if (freeIds.length) {
-                // 欠番プールがあれば若い番号から再利用（先に条件を満たした人が使う）
-                edulioId = freeIds.shift();
-                const num = parseInt(edulioId.replace('hca', ''), 10);
-                edulioPassword = edulioId + map[(num - 1) % map.length];
-                tx.update(counterRef, { freeIds });
-              } else {
-                const newNum = (cdata.count || 0) + 1;
-                edulioId = 'hca' + String(newNum).padStart(3, '0');
-                edulioPassword = edulioId + map[(newNum - 1) % map.length];
-                if (counterSnap.exists()) tx.update(counterRef, { count: newNum }); else tx.set(counterRef, { count: newNum });
-              }
-              tx.update(appRef, {
-                status: 'active', activeAt: serverTimestamp(), edulioId, edulioPassword, edulioIssuedAt: serverTimestamp()
-              });
+            // 受講開始とAEGISC-LMS IDの発行は Cloud Function issueEdulioId が行う。ID とパスワードはイージスの登録一覧から
+            // 割り当て、管理画面側の発行と重なっても二重発行しない。発行したときは info@ に通知が届く（v1.73.0）
+            const idToken = await auth.currentUser.getIdToken();
+            const res = await fetch('https://asia-northeast1-holiscare-academy.cloudfunctions.net/issueEdulioId', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
+              body: JSON.stringify({ docId, activate: true }),
             });
+            if (!res.ok) {
+              const r = await res.json().catch(() => ({}));
+              console.warn('受講開始（AEGISC-LMS ID発行）失敗:', r.error || res.status);
+            }
           }
         }
       } catch(e) { console.warn('active判定失敗:', e); }

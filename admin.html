@@ -1387,7 +1387,7 @@
 
                   <h4>受講中への変更時に自動で行われること</h4>
                   <ul>
-                    <li>AEGISC-LMSアカウント（ID・パスワード）を自動発行（未発行の場合のみ／<strong>テストデータ（isTest=true）には発番しません</strong>）。発行は申込と採番カウンターを同時に更新する仕組みで、短い間に2回操作しても二重には発行されません。欠番（counters/edulio の freeIds）があれば若い番号から再利用します</li>
+                    <li>AEGISC-LMSアカウント（ID・パスワード）を自動発行（未発行の場合のみ／<strong>テストデータ（isTest=true）には発番しません</strong>）。ID とパスワードは<strong>イージスの登録一覧どおり</strong>に割り当てます（一覧はシステムに取り込み済み。管理画面には表示されません）。短い間に2回操作しても二重には発行されません。発行すると info@ に「AEGISC-LMS ID発行」の通知が届きます（受講生のマイページの届出で受講開始になった場合も同じ）。<strong>一覧を使い切っているときは発行できず、受講開始にもなりません</strong>（info@ に「AEGISC-LMS の ID が足りません」が届きます）。イージスで ID を追加購入し、一覧を開発担当に渡してください</li>
                     <li>受講生に受講開始メールを自動送信</li>
                     <li>受講開始日（activeAt）が記録され、仮修了期限（＋3か月）・正式修了期限（＋8か月）が自動計算されます（いずれも<strong>令和9年3月31日</strong>＝通信課程の終了日を上限とします）</li>
                   </ul>
@@ -2395,6 +2395,7 @@
                   <ul>
                     <li>申し込み管理の詳細画面で「AEGISCアカウント」欄を確認し、ID・パスワードを案内してください</li>
                     <li>まだ受講中に変わっていない場合（受講確定中など）はアカウントが未発行です。受講中になると自動発行されることをお伝えください</li>
+                    <li>案内したID・パスワードでログインできない場合は、イージスの登録一覧と食い違っていないかを確認し、違っていれば開発担当に知らせてください（ID・パスワードは一覧どおりに割り当てる仕組みです。2026年12月に hca051・052 で、一覧と違うパスワードが表示されていたことがあり、直しました）</li>
                   </ul>
                 </div>
               </div>
@@ -4259,53 +4260,27 @@ async function doLogin() {
   }
   window.markTextOrdered = markTextOrdered;
 
-  // AEGISC-LMS（edulio）IDの発行。申込（applications）と採番カウンター（counters/edulio）を
-  // 1つのトランザクションで読み書きする。申込に既にIDがあれば発行しない（二重発行の防止）。
-  // 欠番プール（counters/edulio.freeIds）があれば若い番号から再利用し、無ければカウンターで新番号を採番する。
-  // extraFields は申込に同時に書き込む項目（status・activeAt など）。テストデータ（isTest）には発番しない。
-  const EDULIO_PASSWORD_MAP = ['aa','jj','dd','kk','zz','cc','tt','jj','uu','aa','ss','ee','vv','mm','ff','xx','bb','ee','yy','hh'];
-  async function issueEdulioIdFor(appId, extraFields = {}) {
-    const appRef = window.__doc(window.__db, 'applications', appId);
-    const counterRef = window.__doc(window.__db, 'counters', 'edulio');
-    const usedIds = new Set(all.map(a => a.edulioId).filter(Boolean));
-    const result = await window.__runTransaction(window.__db, async (tx) => {
-      const appSnap = await tx.get(appRef);
-      const counterSnap = await tx.get(counterRef);
-      const appData = appSnap.data() || {};
-      if (appData.edulioId || appData.isTest === true) {
-        if (Object.keys(extraFields).length) tx.update(appRef, extraFields);
-        return { issued: false, edulioId: appData.edulioId || null, edulioPassword: appData.edulioPassword || null, appData };
-      }
-      const cdata = counterSnap.exists() ? counterSnap.data() : {};
-      const freeIds = (cdata.freeIds || []).slice().sort();
-      while (freeIds.length && usedIds.has(freeIds[0])) freeIds.shift(); // 既に使われている欠番は捨てる
-      let edulioId, num, counterUpdate;
-      if (freeIds.length) {
-        edulioId = freeIds.shift();
-        num = parseInt(edulioId.replace('hca', ''), 10) || 0;
-        counterUpdate = { freeIds };
-      } else {
-        num = cdata.count || 0;
-        do { num++; edulioId = 'hca' + String(num).padStart(3, '0'); } while (usedIds.has(edulioId));
-        counterUpdate = { count: num };
-      }
-      const edulioPassword = edulioId + EDULIO_PASSWORD_MAP[(num - 1) % EDULIO_PASSWORD_MAP.length];
-      if (counterSnap.exists()) tx.update(counterRef, counterUpdate); else tx.set(counterRef, counterUpdate);
-      tx.update(appRef, Object.assign({}, extraFields, { edulioId, edulioPassword, edulioIssuedAt: window.__serverTs() }));
-      return { issued: true, edulioId, edulioPassword, appData };
+  // AEGISC-LMS（edulio）IDの発行。Cloud Function issueEdulioId が、イージスの登録一覧（edulioAccounts）から
+  // ID とパスワードを割り当て、申込・採番カウンターと一緒に1つのトランザクションで更新する（二重発行の防止）。
+  // 発行したときの info@ への通知も関数が送る。activate=true なら受講開始（status=active・activeAt）も同時に記録する。
+  // 申込に既にIDがあれば発行しない。テストデータ（isTest）には発番しない。一覧を使い切っていたらエラーになる（v1.73.0）。
+  async function issueEdulioIdFor(appId, { activate = false } = {}) {
+    const idToken = await window.__auth.currentUser.getIdToken();
+    const res = await fetch('https://asia-northeast1-holiscare-academy.cloudfunctions.net/issueEdulioId', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
+      body: JSON.stringify({ docId: appId, activate }),
     });
+    const result = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(result.error || 'AEGISC-LMS IDの発行に失敗しました');
     const idx = all.findIndex(a => a.id === appId);
-    if (idx > -1 && result.edulioId) { all[idx].edulioId = result.edulioId; all[idx].edulioPassword = result.edulioPassword; }
+    if (idx > -1) {
+      if (result.edulioId) { all[idx].edulioId = result.edulioId; all[idx].edulioPassword = result.edulioPassword; }
+      if (activate) all[idx].status = 'active';
+    }
     if (result.issued) console.log('edulio ID発行:', result.edulioId);
     else console.log('edulio ID発行スキップ（発行済みまたはテストデータ）:', result.edulioId);
     return result;
-  }
-  // ID発行の管理者通知メール（info@）
-  function notifyEdulioIssued(d, edulioId, edulioPassword) {
-    fetch('https://asia-northeast1-holiscare-academy.cloudfunctions.net/sendEdulioIssuedAdminMail', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: d.name, kana: d.kana, email: d.email, phone: d.phone, studentNo: d.studentNo, edulioId, edulioPassword })
-    }).catch(e => console.warn('AEGISC-LMS ID発行通知メール失敗:', e));
   }
 
   async function saveStatus() {
@@ -4322,9 +4297,8 @@ async function doLogin() {
       if (ns === 'active') {
         try {
           // トランザクションで発行（発行済みなら何もしない）
-          const r = await issueEdulioIdFor(curId);
-          if (r.issued) notifyEdulioIssued(r.appData, r.edulioId, r.edulioPassword);
-        } catch(e) { console.warn('edulio ID発行失敗:', e); }
+          await issueEdulioIdFor(curId);
+        } catch(e) { console.warn('edulio ID発行失敗:', e); alert('AEGISC-LMS IDを発行できませんでした：' + e.message); }
 
         // 受講開始メール送信
         try {
@@ -5444,9 +5418,15 @@ async function doLogin() {
     const venueOk = appData.practiceVenueReported === true;
     console.log('active判定:', { photoOk, idOk, pledgeOk, venueOk });
     if (photoOk && idOk && pledgeOk && venueOk) {
-      // 受講開始（active）への変更とAEGISC-LMS ID発行を1つのトランザクションで行う（二重発行の防止）
-      const r = await issueEdulioIdFor(docId, { status: 'active', activeAt: window.__serverTs() });
-      if (r.issued) notifyEdulioIssued(r.appData, r.edulioId, r.edulioPassword);
+      // 受講開始（active）への変更とAEGISC-LMS ID発行を、Cloud Function の1つのトランザクションで行う（二重発行の防止）
+      try {
+        await issueEdulioIdFor(docId, { activate: true });
+      } catch(e) {
+        // ID を発行できないときは受講開始にしない（一覧の在庫切れなど。在庫切れは info@ にも通知される）
+        alert('書類は承認しましたが、AEGISC-LMS IDを発行できなかったため、受講開始にしていません：' + e.message);
+        loadDocuments();
+        return;
+      }
       await sendNotice(appData, '受講開始できます！', '顔写真・本人確認書類・誓約書の確認が完了しました。受講を開始してください！', docId);
       // 受講開始メール送信
       try {
