@@ -1369,6 +1369,7 @@
                 </div>
                 <div class="guide-body">
                   <p>受講申込の一覧管理と、個別受講生の情報・進捗確認を行うメイン画面です。この画面の列順（ステータス→操作→受講番号→氏名→…）を基準に、他の一覧（テキスト発注・OJT施設届出・OJT修了報告・仮修了証明書発行・正式修了証明書発行・修了レポート・決済/売上）も同じ並び方に統一しています。</p>
+                  <p>行は<strong>受講番号の新しい順</strong>に並びます（受講番号がまだ付いていない申込は一番上）。ほぼ同時に入った申込は、申込日時の順と受講番号の順が入れ替わることがあるため、受講番号の順にしています。</p>
 
                   <h4>ステータス一覧</h4>
                   <table>
@@ -3268,7 +3269,9 @@ async function doLogin() {
           _ojtVenueDate:      data.practiceVenueReportedAt?.toDate?.()?.toLocaleDateString('ja-JP') || '',
           _ojtReportFacility: data.ojtReport?.facility || '',
         };
-      }).filter(a => showTest || !a.isTest);
+      }).filter(a => showTest || !a.isTest)
+        // 受講番号の新しい順。ほぼ同時の申込では採番順と createdAt 順が入れ替わるため（v1.73.2）。番号がまだ無い申込は先頭に申込日時順で残す
+        .sort((a, b) => (a.studentNo && b.studentNo) ? b.studentNo.localeCompare(a.studentNo) : (a.studentNo ? 1 : 0) - (b.studentNo ? 1 : 0));
       updateStats(); doFilter();
       if (typeof loadDocuments === 'function') loadDocuments();
     } catch(e) {
