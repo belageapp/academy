@@ -1588,7 +1588,8 @@
                   <h4>対応手順</h4>
                   <ul>
                     <li>届出内容を確認します</li>
-                    <li>変更届で氏名・住所などが変わった場合は「📝 申込情報に反映」ボタンで申込データに自動反映できます（反映後は差分がカードに記録されます）</li>
+                    <li>変更届で氏名・住所などが変わった場合は「📝 申込情報に反映」ボタンで申込データに自動反映できます（反映後は差分がカードに記録されます）。氏名・ふりがな・住所（建物名まで）・別途郵送先・電話番号が、申し込み管理の一覧・詳細・修了証などすべての画面で新しい内容になります</li>
+                    <li>「メールアドレス変更希望」はログインのアカウントと結び付いているため、反映ボタンでは変わりません。申し込み詳細の「ログインメールアドレス変更」で変更してください。建物名等だけが書かれた届も自動では反映しないので、「✏️ 編集」で住所欄を直してください（どちらも反映時に注意が表示されます）</li>
                     <li>反映不要な内容（休講届・退講届など）は申し込み管理の「✏️ 編集」から該当受講生の情報を更新してください</li>
                     <li>対応完了後は届出書の「対応済みにする」ボタンをクリックしてステータスを更新します</li>
                   </ul>
@@ -2700,7 +2701,7 @@
                   <span class="qa-q-arrow">▼</span>
                 </div>
                 <div class="qa-a">
-                  マイページの<strong>届出書</strong>から変更届を提出するよう案内してください。届出書ページで内容を確認後、申し込み管理の「✏️ 編集」から情報を更新してください。
+                  マイページの<strong>届出書</strong>から変更届を提出するよう案内してください。届出書ページで内容を確認後、「📝 申込情報に反映」ボタンで申込情報に反映します（申し込み管理の「✏️ 編集」で直接直すこともできます）。メールアドレスの変更は「ログインメールアドレス変更」で行ってください。
                 </div>
               </div>
 
@@ -7904,47 +7905,71 @@ async function doLogin() {
   // 変更届の内容を申込情報に反映（変更前の値を履歴として保存）
   async function applyChange(appId, todId) {
     try {
-      const { doc, getDoc, updateDoc, serverTimestamp } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+      const { doc, getDoc, updateDoc, serverTimestamp, deleteField } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
       const todSnap = await getDoc(doc(window.__db, 'applications', appId, 'todoke', todId));
       const appSnap = await getDoc(doc(window.__db, 'applications', appId));
       if (!todSnap.exists() || !appSnap.exists()) { alert('データが見つかりません'); return; }
       const f = todSnap.data().fields || {};
       const a = appSnap.data();
-
-      // 反映対象：入力があった項目のみ。申込のどのフィールドに入れるかの対応表
-      const map = [
-        { key:'sei',        label:'姓',           appField:'sei' },
-        { key:'mei',        label:'名',           appField:'mei' },
-        { key:'seiKana',    label:'せい（かな）',  appField:'seiKana' },
-        { key:'meiKana',    label:'めい（かな）',  appField:'meiKana' },
-        { key:'zip',        label:'郵便番号',      appField:'zip' },
-        { key:'address',    label:'住所',         appField:'address' },
-        { key:'address2',   label:'建物名等',      appField:'address2' },
-        { key:'altZip',     label:'郵送先郵便番号', appField:'altZip' },
-        { key:'altAddress', label:'郵送先住所',    appField:'altAddress' },
-        { key:'altAddress2',label:'郵送先建物名',  appField:'altAddress2' },
-        { key:'phone',      label:'電話番号',      appField:'phone' },
-        { key:'email',      label:'メールアドレス', appField:'email' },
-      ];
+      const v = k => (f[k] || '').trim();
+      // 申込フォーム・管理者編集と同じ形で保存する：氏名は name（姓＋全角スペース＋名）と sei/mei、
+      // ふりがなは kana と seiFuri/meiFuri、住所は建物名まで address 1つにまとめる（画面の多くが name・kana・address を表示するため）
+      const joinName = (s, m) => (s && m) ? s + '　' + m : (s || m);
+      const joinAddr = (base, bldg) => base + (bldg ? '　' + bldg : '');
 
       const updates = {};
       const changeLog = [];
-      for (const m of map) {
-        const val = (f[m.key] || '').trim();
-        if (!val) continue;                     // 入力のあった項目のみ
-        const before = a[m.appField] || '';
-        if (before === val) continue;           // 変更なしはスキップ
-        updates[m.appField] = val;
-        changeLog.push({ label: m.label, appField: m.appField, before, after: val });
+      const removeFields = [];
+      const notes = [];
+      const put = (label, appField, after) => {
+        const before = a[appField] || '';
+        if (!after || before === after) return;
+        updates[appField] = after;
+        changeLog.push({ label, appField, before, after });
+      };
+
+      if (v('sei') || v('mei')) {
+        const cur = splitNameForEdit(a.name, a.sei, a.mei);
+        const sei = v('sei') || cur.sei, mei = v('mei') || cur.mei;
+        put('氏名', 'name', joinName(sei, mei));
+        if (updates.name) { updates.sei = sei; updates.mei = mei; }
+      }
+      if (v('seiKana') || v('meiKana')) {
+        const cur = splitNameForEdit(a.kana, a.seiFuri, a.meiFuri);
+        const seiFuri = v('seiKana') || cur.sei, meiFuri = v('meiKana') || cur.mei;
+        put('ふりがな', 'kana', joinName(seiFuri, meiFuri));
+        if (updates.kana) { updates.seiFuri = seiFuri; updates.meiFuri = meiFuri; }
+      }
+      put('郵便番号', 'zip', v('zip'));
+      if (v('address')) {
+        put('住所', 'address', joinAddr(v('address'), v('address2')));
+        if (updates.address && a.address2) removeFields.push('address2');
+      } else if (v('address2')) {
+        notes.push('建物名等だけの変更（' + v('address2') + '）は反映していません。「✏️ 編集」の住所欄で直してください。');
+      }
+      put('郵送先郵便番号', 'altZip', v('altZip'));
+      if (v('altAddress')) {
+        put('郵送先住所', 'altAddress', joinAddr(v('altAddress'), v('altAddress2')));
+        if (updates.altAddress && a.altAddress2) removeFields.push('altAddress2');
+      } else if (v('altAddress2')) {
+        notes.push('郵送先の建物名等だけの変更（' + v('altAddress2') + '）は反映していません。「✏️ 編集」の別途郵送先の欄で直してください。');
+      }
+      put('電話番号', 'phone', v('phone'));
+      // メールアドレスはログインのアカウントと結び付いているため、ここでは書き換えない
+      if (v('email') && v('email').toLowerCase() !== (a.email || '').toLowerCase()) {
+        notes.push('メールアドレスの変更希望（' + v('email') + '）は反映していません。詳細画面の「ログインメールアドレス変更」で変更してください。');
       }
 
-      if (!changeLog.length) { alert('反映する変更がありません（既に同じ内容です）。'); return; }
+      const noteText = notes.length ? '\n\n' + notes.map(n => '※' + n).join('\n') : '';
+      if (!changeLog.length) { alert((notes.length ? '反映できる変更はありません。' : '反映する変更がありません（既に同じ内容です）。') + noteText); return; }
 
       const summary = changeLog.map(c => `・${c.label}：${c.before||'（空）'} → ${c.after}`).join('\n');
-      if (!confirm('以下を申込情報に反映します。よろしいですか？\n\n' + summary + '\n\n※変更前の値は履歴として保存されます。')) return;
+      if (!confirm('以下を申込情報に反映します。よろしいですか？\n\n' + summary + noteText + '\n\n※変更前の値は履歴として保存されます。')) return;
 
-      // 申込情報を更新
-      await updateDoc(doc(window.__db, 'applications', appId), updates);
+      // 申込情報を更新（住所を1つにまとめたときは、古い建物名の欄を消す）
+      const writeData = { ...updates };
+      removeFields.forEach(k => { writeData[k] = deleteField(); });
+      await updateDoc(doc(window.__db, 'applications', appId), writeData);
       // 変更届に反映履歴を記録
       await updateDoc(doc(window.__db, 'applications', appId, 'todoke', todId), {
         applied: true,
@@ -7954,9 +7979,9 @@ async function doLogin() {
       });
       // ローカルのapplicationsキャッシュも更新（申込一覧に即反映）
       const idx = all.findIndex(x => x.id === appId);
-      if (idx > -1) Object.assign(all[idx], updates);
+      if (idx > -1) { Object.assign(all[idx], updates); removeFields.forEach(k => delete all[idx][k]); }
 
-      alert('申込情報に反映しました。');
+      alert('申込情報に反映しました。' + noteText);
       loadChangeList();
     } catch(e) {
       alert('反映に失敗しました：' + e.message);
