@@ -1397,7 +1397,7 @@
                   <ul>
                     <li><strong>フィルター</strong>：ステータス・キーワード・日付範囲・支払い方法で絞り込み。絞り込んだ状態でCSV出力されます。</li>
                     <li><strong>詳細ボタン</strong>：受講生の全情報・進捗チェックリスト・やりとり履歴を確認できる詳細画面を表示。</li>
-                    <li><strong>✏️ 編集（管理者）</strong>：氏名・ふりがな・電話・住所・別途郵送先・OJT施設情報・管理者メモを直接編集できます。管理者メモは受講生には表示されません。</li>
+                    <li><strong>✏️ 編集（管理者）</strong>：氏名・ふりがな・電話・住所・別途郵送先・テキスト（購入／不要）・OJT施設情報・管理者メモを直接編集できます。管理者メモは受講生には表示されません。</li>
                     <li><strong>氏名・ふりがな欄は姓・名の2つに分かれています</strong>。住所など他の項目だけ直したい場合でも、姓・名の欄には現在の氏名が自動で入った状態で開きます（意図せず空欄で保存されることを防ぐためです）。保存すると姓＋全角スペース＋名の形で結合されます。</li>
                     <li><strong>振込入金確認ボタン</strong>：「入金待ち（振込）」の受講生に表示。クリックで受講確定に変更し入金確認メールを送信。</li>
                     <li><strong>CSV出力</strong>：現在の絞り込み結果を26列のCSVで出力（Excel対応・BOM付きUTF-8）。</li>
@@ -1931,6 +1931,7 @@
                   <ul>
                     <li>受講確定（<code>status: confirmed/active/completed</code>）後にボタンが有効になります。入金待ちの間は押せません</li>
                     <li>金額はテキスト代購入の有無で自動算出（33,000円／39,600円、税込）。オンライン決済のため収入印紙は不要で、PDF発行のみで完結します</li>
+                    <li>申込時はテキスト購入でも、受講生がテキストをやめた場合（受講料だけの入金など）は、申し込み詳細の「✏️ 編集」でテキストを「不要」にしてください。領収書は33,000円になり、テキスト発注の一覧からも外れます。領収書が発行済みのときは金額も直るので、「🖨 確認・印刷」で印刷し直して渡してください</li>
                     <li>領収書の<strong>日付は入金日</strong>です。発行ボタンを押した日ではありません（2026-10-15 変更）。振込は管理者が「振込入金を確認した」のときに入力した着金日（<code>confirmedAt</code>）、カード決済は Stripe の決済完了日（<code>paidAt</code>）を使います。入金日は申し込み詳細の<strong>「💴 入金日」セクション</strong>で確認でき、振込の場合はそこで修正できます</li>
                     <li>印影は正式修了証明書と同じ画像（<code>assets/seal.png</code>）を使用しています</li>
                   </ul>
@@ -5588,6 +5589,9 @@ async function doLogin() {
   // 単一名の場合はmei相当のみ）しか持たない。sei/meiが無ければnameを分割して補う。
   // フォールバック無しで空欄のまま編集画面を開くと、その場で気づかず保存した際に
   // 氏名が空／ブラウザのオートフィル値で上書きされてしまう事故につながる（要注意）。
+  // テキスト購入の判定（申込フォームの値「購入（6,600円）」と、古い申込の 'purchase'）
+  function isTextbookPurchase(tb) { return tb === 'purchase' || tb === '購入（6,600円）'; }
+
   function splitNameForEdit(nameVal, seiVal, meiVal) {
     if (seiVal || meiVal) return { sei: seiVal || '', mei: meiVal || '' };
     const parts = (nameVal || '').split(/[\s　]+/).filter(Boolean);
@@ -5607,6 +5611,7 @@ async function doLogin() {
     set('phone', a.phone);
     set('zip', a.zip); set('address', a.address);
     set('altZip', a.altZip); set('altAddress', a.altAddress);
+    set('textbook', isTextbookPurchase(a.textbook) ? '購入（6,600円）' : '不要（すでに所持）');
     const v = a.practiceVenue || {};
     set('venueCorp', v.corp); set('venueName', v.name);
     set('venueZip', v.zip); set('venueAddress', v.address);
@@ -5652,6 +5657,19 @@ async function doLogin() {
       'practiceVenue.contact': get('venueContact'),
       'practiceVenue.email': get('venueEmail'),
     };
+    // テキストの購入／不要：変えたときだけ保存（領収書の金額とテキスト発注の一覧に効く）
+    const cur = all.find(x => x.id === curId) || {};
+    const newTextbook = get('textbook');
+    const newHasTextbook = isTextbookPurchase(newTextbook);
+    if (newHasTextbook !== isTextbookPurchase(cur.textbook)) {
+      if (!newHasTextbook && cur.textOrdered && !confirm('このテキストは「発注済み」として記録されています。テキストを「不要」に変えますか？')) return;
+      updateData.textbook = newTextbook;
+      if (cur.receiptIssued) {
+        const newAmount = newHasTextbook ? 39600 : 33000;
+        if (!confirm(`領収書は発行済み（${(cur.receiptIssuedAmount ?? 0).toLocaleString()}円）です。\n金額を ${newAmount.toLocaleString()}円 に直します。受講生には「🖨 確認・印刷」で印刷し直したものを渡してください。よろしいですか？`)) return;
+        updateData.receiptIssuedAmount = newAmount;
+      }
+    }
     try {
       errEl.textContent = '保存中...';
       const { doc, updateDoc, serverTimestamp } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
@@ -5662,6 +5680,8 @@ async function doLogin() {
           phone: get('phone'), zip: get('zip'), address: get('address'),
           altZip: get('altZip'), altAddress: get('altAddress'),
           adminMemo: get('adminMemo') });
+        if (updateData.textbook) a.textbook = updateData.textbook;
+        if (updateData.receiptIssuedAmount != null) a.receiptIssuedAmount = updateData.receiptIssuedAmount;
         if (!a.practiceVenue) a.practiceVenue = {};
         Object.assign(a.practiceVenue, {
           corp: get('venueCorp'), name: get('venueName'),
@@ -8793,6 +8813,14 @@ async function doLogin() {
         <div style="display:grid;grid-template-columns:130px 1fr;gap:12px;">
           <div><label style="font-size:12px;color:var(--text-mid);display:block;margin-bottom:4px;">別途郵送先〒</label><input id="aedit-altZip" type="text" autocomplete="off" placeholder="000-0000" style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-family:inherit;outline:none;box-sizing:border-box;"></div>
           <div><label style="font-size:12px;color:var(--text-mid);display:block;margin-bottom:4px;">別途郵送先住所</label><input id="aedit-altAddress" type="text" autocomplete="off" placeholder="証明書の別途送付先（なければ空欄）" style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-family:inherit;outline:none;box-sizing:border-box;"></div>
+        </div>
+        <div>
+          <label style="font-size:12px;color:var(--text-mid);display:block;margin-bottom:4px;">テキスト</label>
+          <select id="aedit-textbook" style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-family:inherit;outline:none;box-sizing:border-box;background:white;">
+            <option value="購入（6,600円）">購入（6,600円）</option>
+            <option value="不要（すでに所持）">不要（すでに所持）</option>
+          </select>
+          <div style="font-size:11px;color:var(--text-light);margin-top:4px;line-height:1.6;">受講生がテキストをやめた場合（受講料だけの入金など）は「不要」にします。領収書の金額（購入 39,600円／不要 33,000円）とテキスト発注の一覧が変わります。</div>
         </div>
 
         <!-- OJT施設情報 -->
