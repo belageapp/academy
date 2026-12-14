@@ -1588,6 +1588,7 @@
                   <h4>対応手順</h4>
                   <ul>
                     <li>届出内容を確認します</li>
+                    <li>受講生はマイページの「✏️ 登録内容を変更する（変更届）」から、今の登録内容が入った用紙で変わったところだけ書き直して提出します（届には書き直した項目だけが入ります）</li>
                     <li>変更届で氏名・住所などが変わった場合は「📝 申込情報に反映」ボタンで申込データに自動反映できます（反映後は差分がカードに記録されます）。氏名・ふりがな・住所（建物名まで）・別途郵送先・電話番号が、申し込み管理の一覧・詳細・修了証などすべての画面で新しい内容になります</li>
                     <li>「メールアドレス変更希望」はログインのアカウントと結び付いているため、反映ボタンでは変わりません。申し込み詳細の「ログインメールアドレス変更」で変更してください。建物名等だけが書かれた届も自動では反映しないので、「✏️ 編集」で住所欄を直してください（どちらも反映時に注意が表示されます）</li>
                     <li>反映不要な内容（休講届・退講届など）は申し込み管理の「✏️ 編集」から該当受講生の情報を更新してください</li>
@@ -1931,6 +1932,8 @@
                   <ul>
                     <li>受講確定（<code>status: confirmed/active/completed</code>）後にボタンが有効になります。入金待ちの間は押せません</li>
                     <li>金額はテキスト代購入の有無で自動算出（33,000円／39,600円、税込）。オンライン決済のため収入印紙は不要で、PDF発行のみで完結します</li>
+                    <li>発行すると、領収書が<strong>画面いっぱいに表示</strong>され、受講生は「🖨 印刷・PDFで保存」から印刷・保存します（2026-12-15 変更。以前はすぐ印刷画面を出していたため、スマホでは画面全体が印刷されたり、LINE などのアプリ内ブラウザで何も起きないまま発行済みになったりしていました）。印刷画面が出ない端末でも、表示された領収書をスクリーンショットで保存できます</li>
+                    <li><strong>テキスト代の後払い</strong>：振込で「受講料のみ入金（テキスト代は後払い）」にした受講生は、領収書が<strong>受講料 33,000円</strong>と<strong>テキスト代 6,600円</strong>（但し書き「テキスト代として」）の2枚に分かれます。テキスト代の領収書は、「💴 入金日」で「テキスト代の入金を確認した」を押したあとに発行でき、日付はテキスト代の着金日です。どちらも1回ずつ発行でき、管理者の代行発行もできます</li>
                     <li>申込時はテキスト購入でも、受講生がテキストをやめた場合（受講料だけの入金など）は、申し込み詳細の「✏️ 編集」でテキストを「不要」にしてください。領収書は33,000円になり、テキスト発注の一覧からも外れます。領収書が発行済みのときは金額も直るので、「🖨 確認・印刷」で印刷し直して渡してください</li>
                     <li>領収書の<strong>日付は入金日</strong>です。発行ボタンを押した日ではありません（2026-10-15 変更）。振込は管理者が「振込入金を確認した」のときに入力した着金日（<code>confirmedAt</code>）、カード決済は Stripe の決済完了日（<code>paidAt</code>）を使います。入金日は申し込み詳細の<strong>「💴 入金日」セクション</strong>で確認でき、振込の場合はそこで修正できます</li>
                     <li>印影は正式修了証明書と同じ画像（<code>assets/seal.png</code>）を使用しています</li>
@@ -1941,6 +1944,7 @@
                     <li>申し込み詳細を開くと「🧾 領収書」セクションがあります（受講確定後のみ表示）</li>
                     <li><strong>発行済みの場合</strong>：発行日・宛名・金額が表示され、「🖨 確認・印刷」で<strong>発行時に記録された内容のまま</strong>再印刷できます（現在のデータで再計算はしません）</li>
                     <li><strong>未発行の場合</strong>：「🧾 代わりに発行する」ボタンで、受講生に代わって管理者が発行できます。宛名は受講者氏名固定、金額は現在のデータから自動算出されます</li>
+                    <li><strong>テキスト代を後払いにする</strong>：振込の入金確認のとき、「振込入金を確認した」の上の「受講料のみ入金（テキスト代 6,600円は後払い）」にチェックを入れます。入金確認のあとで分かった場合は、「💴 入金日」の「受講料のみの入金だった（テキスト代を後払いにする）」を押します。テキスト代が着金したら、同じ欄で着金日を入れて「✅ テキスト代の入金を確認した」を押してください。テキストをやめた場合は、後払いではなく「✏️ 編集」でテキストを「不要」にします</li>
                     <li><strong>入金日が未記録の場合</strong>：「🧾 領収書」セクションに赤い警告が出ます。そのまま発行すると日付が受講開始日または申込日で代用されるので、振込の受講生は先に「💴 入金日」で着金日を入力してください（2026-10-15 より前に入金確認した振込の受講生は、ボタンを押した日が入金日として記録されています。通帳と違う場合も同じ欄で直せます）</li>
                   </ul>
 
@@ -1953,6 +1957,7 @@
                   <h4>テスト発行後の取り消し方</h4>
                   <ul>
                     <li>管理画面に取り消しボタンはまだありません</li>
+                    <li>テキスト代の領収書は <code>textReceiptIssued</code>・<code>textReceiptIssuedAt</code>・<code>textReceiptIssuedName</code>・<code>textReceiptIssuedAmount</code>・<code>textReceiptIssuedByAdmin</code> に記録されます。後払いの記録は <code>textbookDeferred</code>、テキスト代の着金日は <code>textbookPaidAt</code> です</li>
                     <li>Firestore Databaseの <code>applications</code> コレクションで該当ドキュメントを開き、<code>receiptIssued</code>・<code>receiptIssuedAt</code>・<code>receiptIssuedName</code>・<code>receiptIssuedAmount</code>・<code>receiptIssuedByAdmin</code> のフィールドを削除すると「未発行」の状態に戻ります</li>
                   </ul>
                   <div class="note">📌 運用ルールの出典・経緯は「オンライン初任者研修」Google Driveフォルダ内の <code>領収書発行ルール.md</code> を参照してください。</div>
@@ -2252,6 +2257,7 @@
                   <div class="qa-a">
                     申し込み詳細画面の<strong>「🧾 領収書」セクション</strong>から、管理者が代わりに発行できます（受講確定後のみ表示）。「🧾 代わりに発行する」ボタンを押すとその場でPDFが印刷できます。宛名は受講者氏名で固定されます。
                     <div class="note">📌 代行発行も1回のみの制限を消費します。発行後は受講生自身もマイページから発行できなくなります。</div>
+                    <div class="note">📌 「押したが印刷できなかった」という場合、マイページでは発行済みになっていることがあります。そのときは「🖨 確認・印刷」で印刷して渡してください。2026-12-15 からは、受講生が発行すると領収書が画面に表示されるので、受講生には「Safari・Chrome で開き直して『🖨 印刷・PDFで保存』を押す」「表示された領収書をスクリーンショットで保存する」を案内できます。</div>
                   </div>
                 </div>
 
@@ -2702,7 +2708,7 @@
                   <span class="qa-q-arrow">▼</span>
                 </div>
                 <div class="qa-a">
-                  マイページの<strong>届出書</strong>から変更届を提出するよう案内してください。届出書ページで内容を確認後、「📝 申込情報に反映」ボタンで申込情報に反映します（申し込み管理の「✏️ 編集」で直接直すこともできます）。メールアドレスの変更は「ログインメールアドレス変更」で行ってください。
+                  マイページの「申込情報・受講状況の確認」の<strong>「✏️ 登録内容を変更する（変更届）」</strong>（または届出書セクションの変更届）から提出するよう案内してください。今の登録内容が入った用紙が開くので、変わったところだけ書き直して送信します。届出書ページで内容を確認後、「📝 申込情報に反映」ボタンで申込情報に反映します（申し込み管理の「✏️ 編集」で直接直すこともできます）。メールアドレスの変更は「ログインメールアドレス変更」で行ってください。
                 </div>
               </div>
 
@@ -2857,6 +2863,10 @@
             <div id="bank-confirm-area" style="display:none; margin-top:12px;">
               <label style="display:block;font-size:12px;font-weight:700;color:var(--text-mid);margin-bottom:4px;">入金日（通帳・明細で着金を確認した日）</label>
               <input type="date" id="bank-confirm-date" style="width:100%;box-sizing:border-box;padding:9px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-family:inherit;margin-bottom:8px;">
+              <label id="bank-confirm-deferred-row" style="display:none;font-size:12px;color:var(--text-mid);margin-bottom:8px;line-height:1.6;cursor:pointer;">
+                <input type="checkbox" id="bank-confirm-deferred" style="vertical-align:middle;margin-right:4px;">受講料のみ入金（テキスト代 6,600円は後払い）<br>
+                <span style="font-size:11px;color:#888;">チェックすると、領収書は受講料 33,000円とテキスト代 6,600円の2枚に分かれます。テキスト代が着金したら「💴 入金日」で入金を確認してください。</span>
+              </label>
               <button onclick="confirmBankPayment()" style="width:100%; padding:12px; background:#4CAF72; color:white; border:none; border-radius:8px; font-size:14px; font-weight:700; cursor:pointer; font-family:'Noto Sans JP',sans-serif;">
                 ✅ 振込入金を確認した → 受講確定にする
               </button>
@@ -3426,6 +3436,12 @@ async function doLogin() {
   const isBankPending = a.payment === '銀行振込' && (a.status === 'pending' || a.status === '未対応' || !a.status);
   document.getElementById('bank-confirm-area').style.display = isBankPending ? 'block' : 'none';
   if (isBankPending) { const di = document.getElementById('bank-confirm-date'); if (di) di.value = toDateInputValue(new Date()); }
+  {
+    const row = document.getElementById('bank-confirm-deferred-row');
+    if (row) row.style.display = isBankPending && isTextbookPurchase(a.textbook) ? 'block' : 'none';
+    const cb = document.getElementById('bank-confirm-deferred');
+    if (cb) cb.checked = false;
+  }
 
   // 進捗チェックリスト表示
   renderProgress(id, a);
@@ -3469,8 +3485,9 @@ async function doLogin() {
       <div class="receipt-lead">下記の通り、領収いたしました。</div>
       <div class="receipt-amount">￥${d.amount.toLocaleString()}－</div>
       <div class="receipt-detail">
-        （但し、下記講座料金として）<br>
-        介護職員初任者研修講座${d.hasTextbook ? '（テキスト代含む）' : ''}<br>
+        ${d.kind === 'text'
+          ? '（但し、下記テキスト代として）<br>介護職員初任者研修講座　テキスト代'
+          : `（但し、下記講座料金として）<br>介護職員初任者研修講座${d.hasTextbook ? '（テキスト代含む）' : ''}`}<br>
         消費税10%対象　${d.amount.toLocaleString()}円（内税　${taxIncluded.toLocaleString()}円）
       </div>
       <div class="receipt-issuer">
@@ -3510,10 +3527,19 @@ async function doLogin() {
     area.innerHTML = `<div class="receipt-print-page">${receiptInnerHTML({ ...d, sealUrl })}</div>`;
     const sealImg = area.querySelector('.receipt-seal');
     if (sealImg) { try { await sealImg.decode(); } catch (e) { /* noop */ } }
+    // 印刷が終わるまで印刷用の表示を外さない（print() がすぐ戻るブラウザでは、画面全体が印刷されるため）
     document.body.classList.add('receipt-print-mode');
+    const done = () => { document.body.classList.remove('receipt-print-mode'); window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
     window.print();
-    document.body.classList.remove('receipt-print-mode');
   }
+
+  // 領収書の内訳。テキスト代を後払いにした申込（textbookDeferred）は、受講料 33,000円 とテキスト代 6,600円 の2枚に分ける
+  window.receiptPlan = (a) => {
+    const hasTb = isTextbookPurchase(a.textbook);
+    const deferred = hasTb && a.textbookDeferred === true;
+    return { hasTb, deferred, mainAmount: hasTb && !deferred ? 39600 : 33000, mainHasTextbook: hasTb && !deferred, textAmount: 6600 };
+  };
 
   // ===== 入金日（領収書の日付）=====
   // 振込：管理者が「振込入金を確認した」で入力した入金日（confirmedAt、あとから「💴 入金日」で修正可）
@@ -3547,9 +3573,77 @@ async function doLogin() {
         <button onclick="savePaymentDate('${id}')" style="padding:8px 14px;background:#fff;color:var(--teal-dark);border:1.5px solid var(--teal);border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;">💾 入金日を保存</button>
       </div>`;
     }
+    // テキスト代の後払い（振込でテキスト購入の方だけ）。カード決済はいつも全額なので対象外
+    const plan = receiptPlan(a);
+    if (isBank && plan.hasTb) {
+      const tp = a.textbookPaidAt?.toDate?.();
+      html += `<div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);">`;
+      if (!plan.deferred) {
+        html += `<p style="font-size:12px;color:var(--text-mid);line-height:1.8;margin:0 0 6px;">テキスト代：受講料と一緒に入金済み（領収書は 39,600円 の1枚）</p>
+          <button onclick="setTextbookDeferred('${id}', true)" style="padding:8px 14px;background:#fff;color:var(--teal-dark);border:1.5px solid var(--teal);border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;">受講料のみの入金だった（テキスト代を後払いにする）</button>`;
+      } else {
+        html += `<p style="font-size:13px;color:var(--text-mid);line-height:1.8;margin:0 0 6px;"><strong style="color:var(--text);">テキスト代 6,600円：${tp ? tp.toLocaleDateString('ja-JP') + ' 入金' : '<span style="color:var(--red);">未入金</span>'}</strong>（後払い）<br><span style="font-size:11px;color:#888;">領収書は受講料 33,000円 とテキスト代 6,600円 の2枚に分かれます。${tp ? '' : 'テキスト代が着金したら、着金日を入れて「テキスト代の入金を確認した」を押してください。'}</span></p>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <input type="date" id="textbook-paid-input" value="${tp ? toDateInputValue(tp) : toDateInputValue(new Date())}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;">
+            <button onclick="saveTextbookPaidDate('${id}')" style="padding:8px 14px;background:#fff;color:var(--teal-dark);border:1.5px solid var(--teal);border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;">${tp ? '💾 テキスト代の入金日を保存' : '✅ テキスト代の入金を確認した'}</button>
+          </div>
+          ${!tp && !a.textReceiptIssued ? `<div style="margin-top:8px;"><button onclick="setTextbookDeferred('${id}', false)" style="padding:6px 12px;background:#fff;color:var(--text-mid);border:1px solid var(--border);border-radius:8px;font-size:12px;cursor:pointer;font-family:inherit;">後払いをやめる（受講料と一緒に入金済みに戻す）</button></div>` : ''}`;
+      }
+      html += `</div>`;
+    }
     body.innerHTML = html;
   }
   window.renderPaymentDateSection = renderPaymentDateSection;
+
+  // 申込データを読み直して、入金日・領収書の欄を描き直す
+  async function refreshPaymentSections(id) {
+    const snap = await window.__getDoc(window.__doc(window.__db, 'applications', id));
+    const idx = all.findIndex(x => x.id === id);
+    if (snap.exists() && idx > -1) all[idx] = { ...all[idx], ...snap.data() };
+    const fresh = all.find(x => x.id === id);
+    if (fresh) { renderPaymentDateSection(id, fresh); renderReceiptSection(id, fresh); }
+  }
+
+  // テキスト代の後払いにする／やめる（受講料の領収書の金額が 33,000円 ⇔ 39,600円 に変わる）
+  async function setTextbookDeferred(id, deferred) {
+    const a = all.find(x => x.id === id);
+    if (!a) return;
+    const newMain = deferred ? 33000 : 39600;
+    let msg = deferred
+      ? '受講料のみの入金として、テキスト代 6,600円 を後払いにします。\n領収書は受講料 33,000円 とテキスト代 6,600円 の2枚に分かれます。'
+      : 'テキスト代の後払いをやめ、受講料と一緒に入金済みに戻します。\n領収書は 39,600円 の1枚になります。';
+    const upd = { textbookDeferred: deferred };
+    if (a.receiptIssued && a.receiptIssuedAmount !== newMain) {
+      msg += `\n\n受講料の領収書は発行済み（${(a.receiptIssuedAmount ?? 0).toLocaleString()}円）です。金額を ${newMain.toLocaleString()}円 に直します。受講生には「🖨 確認・印刷」で印刷し直したものを渡してください。`;
+      upd.receiptIssuedAmount = newMain;
+    }
+    if (!confirm(msg + '\n\nよろしいですか？')) return;
+    try {
+      await window.__updateDoc(window.__doc(window.__db, 'applications', id), upd);
+      await refreshPaymentSections(id);
+    } catch (e) { alert('保存に失敗しました：' + e.message); }
+  }
+  window.setTextbookDeferred = setTextbookDeferred;
+
+  // テキスト代の入金確認（着金日はテキスト代の領収書の日付になる）
+  async function saveTextbookPaidDate(id) {
+    const a = all.find(x => x.id === id);
+    if (!a) return;
+    const d = fromDateInputValue(document.getElementById('textbook-paid-input')?.value);
+    if (!d) { alert('テキスト代の入金日を入力してください。'); return; }
+    if (toDateInputValue(d) > toDateInputValue(new Date())) { alert('未来の日付は入力できません。'); return; }
+    if (!confirm(`テキスト代 6,600円 の入金日を ${d.toLocaleDateString('ja-JP')} にします。\nテキスト代の領収書の日付になり、受講生がマイページからテキスト代の領収書を発行できるようになります。よろしいですか？`)) return;
+    try {
+      await window.__updateDoc(window.__doc(window.__db, 'applications', id), {
+        textbookPaidAt: d,
+        textbookPaidRecordedAt: window.__serverTs(),
+        textbookPaidRecordedBy: window.__auth.currentUser?.email || '',
+      });
+      await refreshPaymentSections(id);
+      alert('テキスト代の入金日を保存しました。');
+    } catch (e) { alert('保存に失敗しました：' + e.message); }
+  }
+  window.saveTextbookPaidDate = saveTextbookPaidDate;
 
   async function savePaymentDate(id) {
     const a = all.find(x => x.id === id);
@@ -3575,6 +3669,14 @@ async function doLogin() {
   }
   window.savePaymentDate = savePaymentDate;
 
+  // 領収書の種類ごとの保存先（受講料〔テキスト代込み〕と、後払いのテキスト代）
+  const RECEIPT_FIELDS = {
+    main: { issued: 'receiptIssued', at: 'receiptIssuedAt', name: 'receiptIssuedName', amount: 'receiptIssuedAmount', byAdmin: 'receiptIssuedByAdmin' },
+    text: { issued: 'textReceiptIssued', at: 'textReceiptIssuedAt', name: 'textReceiptIssuedName', amount: 'textReceiptIssuedAmount', byAdmin: 'textReceiptIssuedByAdmin' },
+  };
+  // 領収書の日付：受講料は入金日、テキスト代（後払い）はテキスト代の入金日
+  const receiptDateFor = (a, kind) => kind === 'text' ? (a.textbookPaidAt?.toDate?.() || null) : receiptDateOf(a);
+
   function renderReceiptSection(id, a) {
     const section = document.getElementById('receipt-section');
     const body = document.getElementById('receipt-section-body');
@@ -3584,74 +3686,86 @@ async function doLogin() {
     section.style.display = 'block';
 
     const name = (a.sei || '') + (a.mei ? '　' + a.mei : '') || a.name || '—';
+    const plan = receiptPlan(a);
+    const btnPrint = `padding:9px 16px;background:#fff;color:var(--teal-dark);border:1.5px solid var(--teal);border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;`;
+    const btnIssue = `padding:9px 16px;background:var(--teal);color:white;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;`;
 
-    if (a.receiptIssued) {
-      const issuedAt = a.receiptIssuedAt?.toDate?.()?.toLocaleDateString('ja-JP') || '—';
-      const issuedName = a.receiptIssuedName || name;
-      const issuedAmount = a.receiptIssuedAmount != null ? a.receiptIssuedAmount.toLocaleString() + '円' : '—';
-      body.innerHTML = `
-        <p style="font-size:13px;color:var(--text-mid);line-height:1.8;margin:0 0 10px;">発行済み（${issuedAt}）<br>宛名：${issuedName}　／　金額：${issuedAmount}　／　領収書の日付：${receiptDateOf(a).toLocaleDateString('ja-JP')}</p>
-        <button onclick="printStoredReceipt('${id}')" style="padding:9px 16px;background:#fff;color:var(--teal-dark);border:1.5px solid var(--teal);border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;">🖨 確認・印刷</button>
-      `;
-    } else {
-      const pd = getPaymentDate(a);
+    const block = (kind) => {
+      const f = RECEIPT_FIELDS[kind];
+      const title = plan.deferred ? (kind === 'text' ? '<strong>テキスト代の領収書（6,600円）</strong><br>' : '<strong>受講料の領収書（33,000円）</strong><br>') : '';
+      if (a[f.issued]) {
+        const issuedAt = a[f.at]?.toDate?.()?.toLocaleDateString('ja-JP') || '—';
+        const issuedName = a[f.name] || name;
+        const issuedAmount = a[f.amount] != null ? a[f.amount].toLocaleString() + '円' : '—';
+        const rd = receiptDateFor(a, kind);
+        return `<p style="font-size:13px;color:var(--text-mid);line-height:1.8;margin:0 0 10px;">${title}発行済み（${issuedAt}）<br>宛名：${issuedName}　／　金額：${issuedAmount}　／　領収書の日付：${rd ? rd.toLocaleDateString('ja-JP') : '—'}</p>
+          <button onclick="printStoredReceipt('${id}','${kind}')" style="${btnPrint}">🖨 確認・印刷</button>`;
+      }
+      if (kind === 'text' && !a.textbookPaidAt) {
+        return `<p style="font-size:13px;color:var(--text-mid);line-height:1.8;margin:0;">${title}テキスト代の入金が確認されていないため、まだ発行できません。着金したら上の「💴 入金日」で「テキスト代の入金を確認した」を押してください。</p>`;
+      }
+      const pd = kind === 'text' ? receiptDateFor(a, 'text') : getPaymentDate(a);
       const dateNote = pd
-        ? `<p style="font-size:12px;color:var(--text-mid);margin:0 0 10px;">領収書の日付：<strong>${pd.toLocaleDateString('ja-JP')}</strong>（入金日）</p>`
+        ? `<p style="font-size:12px;color:var(--text-mid);margin:0 0 10px;">領収書の日付：<strong>${pd.toLocaleDateString('ja-JP')}</strong>（${kind === 'text' ? 'テキスト代の入金日' : '入金日'}）</p>`
         : `<div style="margin:0 0 10px;background:#FFF5F5;border-left:3px solid var(--red);border-radius:6px;padding:8px 12px;font-size:12px;color:var(--red);">⚠️ 入金日が記録されていません。このまま発行すると日付が受講開始日または申込日になります。${a.payment === '銀行振込' ? '先に上の「💴 入金日」で着金日を入力してください。' : ''}</div>`;
-      body.innerHTML = `
-        <p style="font-size:13px;color:var(--text-mid);line-height:1.8;margin:0 0 10px;">未発行です。通常は受講生がマイページから発行しますが、受講生が自分で発行できない場合は、代わりにこちらから発行できます。</p>
+      return `<p style="font-size:13px;color:var(--text-mid);line-height:1.8;margin:0 0 10px;">${title}未発行です。通常は受講生がマイページから発行しますが、受講生が自分で発行できない場合は、代わりにこちらから発行できます。</p>
         ${dateNote}
-        <button onclick="issueReceiptAsAdmin('${id}')" style="padding:9px 16px;background:var(--teal);color:white;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;">🧾 代わりに発行する</button>
-        <div style="margin-top:10px;background:#FFFDE7;border-left:3px solid #F9A825;border-radius:6px;padding:8px 12px;font-size:12px;">📌 宛名は受講者氏名（${name}）で発行されます。発行できるのは1回のみで、発行するとマイページからの発行もできなくなります。</div>
-      `;
-    }
+        <button onclick="issueReceiptAsAdmin('${id}','${kind}')" style="${btnIssue}">🧾 代わりに発行する</button>`;
+    };
+
+    body.innerHTML = block('main')
+      + (plan.deferred ? `<div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border);">${block('text')}</div>` : '')
+      + `<div style="margin-top:10px;background:#FFFDE7;border-left:3px solid #F9A825;border-radius:6px;padding:8px 12px;font-size:12px;">📌 宛名は受講者氏名（${name}）で発行されます。発行できるのは${plan.deferred ? 'それぞれ' : ''}1回のみで、発行するとマイページからの発行もできなくなります。</div>`;
   }
   window.renderReceiptSection = renderReceiptSection;
 
-  async function printStoredReceipt(id) {
+  async function printStoredReceipt(id, kind = 'main') {
     const a = all.find(x => x.id === id);
-    if (!a || !a.receiptIssued) return;
-    const hasTextbook = a.receiptIssuedAmount === 39600;
-    const receiptDate = receiptDateOf(a);
+    const f = RECEIPT_FIELDS[kind];
+    if (!a || !a[f.issued]) return;
+    const plan = receiptPlan(a);
+    const amount = a[f.amount] != null ? a[f.amount] : (kind === 'text' ? plan.textAmount : plan.mainAmount);
     await printReceiptCommon({
-      name: a.receiptIssuedName || ((a.sei || '') + (a.mei ? '　' + a.mei : '')) || a.name || '—',
-      amount: a.receiptIssuedAmount != null ? a.receiptIssuedAmount : (hasTextbook ? 39600 : 33000),
-      hasTextbook,
+      name: a[f.name] || ((a.sei || '') + (a.mei ? '　' + a.mei : '')) || a.name || '—',
+      amount,
+      hasTextbook: kind === 'main' && amount === 39600,
+      kind,
       studentNo: a.studentNo,
-      issuedAt: receiptDate,
+      issuedAt: receiptDateFor(a, kind) || new Date(),
     });
   }
   window.printStoredReceipt = printStoredReceipt;
 
-  async function issueReceiptAsAdmin(id) {
+  async function issueReceiptAsAdmin(id, kind = 'main') {
     const a = all.find(x => x.id === id);
     if (!a) return;
-    if (a.receiptIssued) { alert('既に発行済みです。'); return; }
+    const f = RECEIPT_FIELDS[kind];
+    if (a[f.issued]) { alert('既に発行済みです。'); return; }
+    const plan = receiptPlan(a);
+    if (kind === 'text' && (!plan.deferred || !a.textbookPaidAt)) { alert('テキスト代の入金が確認されていません。'); return; }
     const name = (a.sei || '') + (a.mei ? '　' + a.mei : '') || a.name || '—';
-    if (!confirm(`${name} さんの領収書を、受講者本人に代わってこちらから発行します。\n宛名は受講者氏名（${name}）になります。発行できるのは1回のみです。よろしいですか？`)) return;
+    const label = kind === 'text' ? 'テキスト代の領収書' : '領収書';
+    if (!confirm(`${name} さんの${label}を、受講者本人に代わってこちらから発行します。\n宛名は受講者氏名（${name}）になります。発行できるのは1回のみです。よろしいですか？`)) return;
 
-    const hasTextbook = a.textbook === 'purchase' || a.textbook === '購入（6,600円）';
-    const amount = hasTextbook ? 39600 : 33000;
-
+    const amount = kind === 'text' ? plan.textAmount : plan.mainAmount;
     try {
       const { doc, updateDoc, serverTimestamp } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
       await updateDoc(doc(window.__db, 'applications', id), {
-        receiptIssued: true,
-        receiptIssuedAt: serverTimestamp(),
-        receiptIssuedName: name,
-        receiptIssuedAmount: amount,
-        receiptIssuedByAdmin: true,
+        [f.issued]: true,
+        [f.at]: serverTimestamp(),
+        [f.name]: name,
+        [f.amount]: amount,
+        [f.byAdmin]: true,
       });
-      a.receiptIssued = true;
-      a.receiptIssuedName = name;
-      a.receiptIssuedAmount = amount;
+      a[f.issued] = true;
+      a[f.name] = name;
+      a[f.amount] = amount;
     } catch (e) {
       alert('領収書の発行記録に失敗しました：' + e.message);
       return;
     }
 
-    const receiptDate = receiptDateOf(a);
-    await printReceiptCommon({ name, amount, hasTextbook, studentNo: a.studentNo, issuedAt: receiptDate });
+    await printReceiptCommon({ name, amount, hasTextbook: kind === 'main' && plan.mainHasTextbook, kind, studentNo: a.studentNo, issuedAt: receiptDateFor(a, kind) || new Date() });
     renderReceiptSection(id, a);
   }
   window.issueReceiptAsAdmin = issueReceiptAsAdmin;
@@ -4356,13 +4470,17 @@ async function doLogin() {
     const payDate = fromDateInputValue(document.getElementById('bank-confirm-date')?.value);
     if (!payDate) { alert('入金日を入力してください。'); return; }
     if (toDateInputValue(payDate) > toDateInputValue(new Date())) { alert('未来の日付は入力できません。'); return; }
-    if (!confirm(`振込入金を確認しました。\n入金日：${payDate.toLocaleDateString('ja-JP')}（領収書の日付になります）\n受講確定にしますか？`)) return;
+    const deferred = document.getElementById('bank-confirm-deferred-row')?.style.display !== 'none'
+      && document.getElementById('bank-confirm-deferred')?.checked === true;
+    if (!confirm(`振込入金を確認しました。\n入金日：${payDate.toLocaleDateString('ja-JP')}（領収書の日付になります）${deferred ? '\n受講料のみの入金（テキスト代は後払い）として記録します。' : ''}\n受講確定にしますか？`)) return;
     try {
-      await window.__updateDoc(window.__doc(window.__db, 'applications', curId), {
+      const upd = {
         status: 'confirmed',
         confirmedAt: payDate,                       // 入金日（管理者が入力した着金日）
         confirmedRecordedAt: window.__serverTs(),   // ボタンを押した日時（記録用）
-      });
+      };
+      if (deferred) upd.textbookDeferred = true;    // テキスト代は後払い（領収書を受講料とテキスト代に分ける）
+      await window.__updateDoc(window.__doc(window.__db, 'applications', curId), upd);
       const idx = all.findIndex(a => a.id === curId);
       if (idx > -1) all[idx].status = 'confirmed';
       document.getElementById('m-status').value = 'confirmed';
@@ -5664,8 +5782,8 @@ async function doLogin() {
     if (newHasTextbook !== isTextbookPurchase(cur.textbook)) {
       if (!newHasTextbook && cur.textOrdered && !confirm('このテキストは「発注済み」として記録されています。テキストを「不要」に変えますか？')) return;
       updateData.textbook = newTextbook;
-      if (cur.receiptIssued) {
-        const newAmount = newHasTextbook ? 39600 : 33000;
+      if (cur.receiptIssued && receiptPlan({ ...cur, textbook: newTextbook }).mainAmount !== cur.receiptIssuedAmount) {
+        const newAmount = receiptPlan({ ...cur, textbook: newTextbook }).mainAmount; // テキスト代を後払いにしている方は受講料分のまま
         if (!confirm(`領収書は発行済み（${(cur.receiptIssuedAmount ?? 0).toLocaleString()}円）です。\n金額を ${newAmount.toLocaleString()}円 に直します。受講生には「🖨 確認・印刷」で印刷し直したものを渡してください。よろしいですか？`)) return;
         updateData.receiptIssuedAmount = newAmount;
       }

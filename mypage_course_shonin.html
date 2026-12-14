@@ -210,11 +210,23 @@
     @media print {
       html, body { margin: 0; padding: 0; }
       body.receipt-print-mode > * { display: none !important; }
-      body.receipt-print-mode > #receipt-print-area { display: block !important; }
-      .receipt-print-page {
-        width: 210mm; min-height: 297mm; box-sizing: border-box;
+      body.receipt-print-mode > #receipt-viewer { display: block !important; position: static; background: none; overflow: visible; }
+      .receipt-viewer-bar { display: none !important; }
+      .receipt-print-page, .receipt-viewer .receipt-print-page {
+        width: 210mm; max-width: none; min-height: 297mm; box-sizing: border-box; margin: 0; box-shadow: none;
         padding: 30mm 22mm; font-family: 'Noto Sans JP', sans-serif; color: #000;
       }
+      .receipt-viewer .receipt-name { width: auto; min-width: 320px; }
+    }
+    /* 領収書は画面いっぱいに表示してから印刷する（スマホで印刷画面が出ない・画面全体が印刷される不具合への対策）
+       画面用の指定は @media screen に入れる（印刷時の余白・幅の指定を上書きしないように） */
+    @media screen {
+    .receipt-viewer { position: fixed; inset: 0; z-index: 10000; background: #EEF1F3; overflow: auto; -webkit-overflow-scrolling: touch; }
+    .receipt-viewer-bar { position: sticky; top: 0; z-index: 1; background: #fff; border-bottom: 1px solid var(--border); padding: 10px 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .receipt-viewer-bar button { padding: 9px 16px; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
+    .receipt-viewer-note { flex-basis: 100%; font-size: 11px; color: var(--text-mid); line-height: 1.6; }
+    .receipt-viewer .receipt-print-page { background: #fff; max-width: 210mm; margin: 16px auto; padding: 28px 20px; box-sizing: border-box; box-shadow: 0 1px 4px rgba(0,0,0,0.15); color: #000; font-family: 'Noto Sans JP', sans-serif; }
+    .receipt-viewer .receipt-name { min-width: 0; width: 100%; box-sizing: border-box; }
     }
     .receipt-date { text-align: right; font-size: 13px; margin-bottom: 32px; }
     .receipt-title { text-align: center; font-size: 28px; font-weight: 700; letter-spacing: 0.3em; margin-bottom: 36px; }
@@ -599,7 +611,14 @@
 </head>
 <body>
 
-<div id="receipt-print-area" style="display:none;"></div>
+<div id="receipt-viewer" class="receipt-viewer" style="display:none;">
+  <div class="receipt-viewer-bar">
+    <button onclick="printReceiptView()" style="background:var(--teal);color:#fff;border:none;">🖨 印刷・PDFで保存</button>
+    <button onclick="closeReceiptView()" style="background:#fff;color:var(--text-mid);border:1.5px solid var(--border);">閉じる</button>
+    <div class="receipt-viewer-note">印刷の画面が出ないときは、この画面をスクリーンショットで保存するか、LINE などのアプリの中ではなく Safari・Chrome でマイページを開き直してから「🖨 印刷・PDFで保存」を押してください。</div>
+  </div>
+  <div id="receipt-print-area"></div>
+</div>
 
 <header class="header">
   <div class="header-left">
@@ -783,6 +802,10 @@
         <div class="app-row" id="app-address2-row" style="display:none;"><span class="app-label">建物名等</span><span class="app-value" id="app-address2">—</span></div>
         <div class="app-row" id="app-altaddr-row"><span class="app-label">別途郵送先</span><span class="app-value" id="app-altaddr" style="font-size:12px;line-height:1.6;">—</span></div>
         <div class="app-row" id="app-workplace-row" style="display:none;"><span class="app-label">お勤め先</span><span class="app-value" id="app-workplace" style="font-size:12px;line-height:1.6;">—</span></div>
+        <div style="margin:10px 0 4px;padding:10px 12px;background:var(--bg);border-radius:8px;">
+          <div style="font-size:12px;color:var(--text-mid);line-height:1.6;margin-bottom:8px;">お名前・住所・電話番号などが変わったときは、ここから変更届を出してください。今の登録内容が入った用紙が開くので、変わったところだけ書き直して提出します。</div>
+          <button onclick="openChangeModal()" class="action-btn todoke-btn">✏️ 登録内容を変更する（変更届）</button>
+        </div>
         <div class="app-row" id="app-message-row" style="display:none;"><span class="app-label">ご質問等</span><span class="app-value" id="app-message" style="font-size:12px;line-height:1.6;">—</span></div>
         <div class="app-section-label">📅 受講日程</div>
         <div class="app-row"><span class="app-label">申込日</span><span class="app-value" id="app-applied">—</span></div>
@@ -998,8 +1021,10 @@
         <div style="font-size:11px;color:var(--text-light);margin-top:4px;">領収書は受講者ご本人のお名前で発行されます。お振込も受講者ご本人のお名前でお願いします。</div>
       </div>
       <div class="doc-grid" style="grid-template-columns: 1fr;">
-        <button class="doc-btn" onclick="generateDoc('領収書')"><span class="doc-icon">🧾</span><span class="doc-label">領収書</span><span class="doc-sub">PDF発行</span></button>
+        <button class="doc-btn" id="receipt-btn-main" onclick="generateDoc('領収書')"><span class="doc-icon">🧾</span><span class="doc-label">領収書</span><span class="doc-sub">PDF発行</span></button>
+        <button class="doc-btn" id="receipt-btn-text" onclick="generateDoc('領収書（テキスト代）')" style="display:none;"><span class="doc-icon">🧾</span><span class="doc-label">領収書（テキスト代）</span><span class="doc-sub">PDF発行</span></button>
       </div>
+      <div id="receipt-text-note" style="display:none;font-size:11px;color:var(--text-light);margin-top:8px;line-height:1.6;">テキスト代を後からお支払いの方は、受講料とテキスト代の領収書が別々に発行されます。テキスト代の領収書は、テキスト代の入金が確認されてから発行できます。</div>
       <!-- 見積書・請求書は未実装のため非表示（実装後にdoc-gridへ戻す） -->
     </div>
   </div>
@@ -1224,7 +1249,7 @@
 <div id="change-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;overflow-y:auto;">
   <div style="background:white;border-radius:16px;margin:20px auto;max-width:540px;padding:28px 24px;">
     <div style="font-size:16px;font-weight:700;margin-bottom:8px;">📝 変更届</div>
-    <p style="font-size:13px;color:var(--text-mid);margin-bottom:16px;line-height:1.7;">変更のある項目を入力してください。未入力の項目は変更されません。</p>
+    <p style="font-size:13px;color:var(--text-mid);margin-bottom:16px;line-height:1.7;">今の登録内容が入っています。<strong>変わったところだけ書き直して</strong>、いちばん下の「変更届を送信する」を押してください。書き直さなかった項目は変更されません。</p>
 
     <!-- 氏名 -->
     <div style="margin-bottom:16px;">
@@ -1652,7 +1677,7 @@
         document.getElementById('app-address2').textContent = data.address2;
       }
       if (data.altAddress && data.altAddress.trim() !== '' && data.altAddress !== '〒　') {
-        document.getElementById('app-altaddr').textContent = data.altAddress;
+        document.getElementById('app-altaddr').textContent = (data.altZip ? '〒' + data.altZip + '　' : '') + data.altAddress;
       } else {
         document.getElementById('app-altaddr').textContent = '（なし）';
       }
@@ -1733,20 +1758,7 @@
         });
       }
 
-      document.querySelectorAll('.doc-btn').forEach(btn => {
-        const isReceipt = btn.getAttribute('onclick')?.includes('領収書');
-        if (!isReceipt) return;
-        if (!isConfirmed) {
-          btn.style.opacity = '0.4'; btn.style.pointerEvents = 'none';
-          const sub = btn.querySelector('.doc-sub');
-          if (sub) sub.textContent = (isAwaitingPayment || status === 'pending') ? '決済完了後' : '受講確定後';
-        } else if (data.receiptIssued) {
-          // 領収書は1回のみ発行可能。発行済みなら再発行できないよう表示のみに切り替える
-          btn.style.opacity = '0.6'; btn.style.pointerEvents = 'none';
-          const sub = btn.querySelector('.doc-sub');
-          if (sub) sub.textContent = '発行済み';
-        }
-      });
+      window.renderReceiptButtons(data, isConfirmed, (isAwaitingPayment || status === 'pending') ? '決済完了後' : '受講確定後');
 
       // eラーニング進捗取得（初回のみ）
       if (!window.__taskListRendered) {
@@ -3206,8 +3218,9 @@
       <div class="receipt-lead">下記の通り、領収いたしました。</div>
       <div class="receipt-amount">￥${d.amount.toLocaleString()}－</div>
       <div class="receipt-detail">
-        （但し、下記講座料金として）<br>
-        介護職員初任者研修講座${d.hasTextbook ? '（テキスト代含む）' : ''}<br>
+        ${d.kind === 'text'
+          ? '（但し、下記テキスト代として）<br>介護職員初任者研修講座　テキスト代'
+          : `（但し、下記講座料金として）<br>介護職員初任者研修講座${d.hasTextbook ? '（テキスト代含む）' : ''}`}<br>
         消費税10%対象　${d.amount.toLocaleString()}円（内税　${taxIncluded.toLocaleString()}円）
       </div>
       <div class="receipt-issuer">
@@ -3243,20 +3256,84 @@
     }
   }
 
+  // 発行済みの領収書を、同じ内容（同じ日付・金額）で表示し直せるようにするか（運営の了解待ち。了解が出たら true）
+  const RECEIPT_REDISPLAY = false;
+
+  // 領収書の内訳。テキスト代を後払いにした申込（textbookDeferred、管理者が入金確認時に設定）は、
+  // 受講料 33,000円 とテキスト代 6,600円 の2枚に分ける
+  function receiptPlan(a) {
+    const hasTb = a.textbook === 'purchase' || a.textbook === '購入（6,600円）';
+    const deferred = hasTb && a.textbookDeferred === true;
+    return { deferred, mainAmount: hasTb && !deferred ? 39600 : 33000, mainHasTextbook: hasTb && !deferred, textAmount: 6600 };
+  }
+
+  // 領収書ボタン：受講料（テキスト代込み）と、テキスト代を後払いにした方のテキスト代の2つ
+  // （マイページの読み込み時と、発行した直後に呼ぶ）
+  function renderReceiptButtons(data, isConfirmed, lockedSub) {
+    const plan = receiptPlan(data);
+    const setBtn = (btn, enabled, subText, opacity) => {
+      if (!btn) return;
+      btn.style.opacity = enabled ? '1' : opacity; btn.style.pointerEvents = enabled ? 'auto' : 'none';
+      const sub = btn.querySelector('.doc-sub');
+      if (sub) sub.textContent = subText;
+    };
+    const mainBtn = document.getElementById('receipt-btn-main');
+    const textBtn = document.getElementById('receipt-btn-text');
+    if (mainBtn) mainBtn.querySelector('.doc-label').textContent = plan.deferred ? '領収書（受講料）' : '領収書';
+    if (textBtn) textBtn.style.display = plan.deferred ? '' : 'none';
+    const noteEl = document.getElementById('receipt-text-note');
+    if (noteEl) noteEl.style.display = plan.deferred ? '' : 'none';
+    if (!isConfirmed) {
+      const sub = lockedSub;
+      setBtn(mainBtn, false, sub, '0.4'); setBtn(textBtn, false, sub, '0.4');
+    } else {
+      // 領収書は1回のみ発行。発行済みは、同じ領収書の表示し直しだけ（RECEIPT_REDISPLAY が true のとき）
+      setBtn(mainBtn, !data.receiptIssued || RECEIPT_REDISPLAY,
+        data.receiptIssued ? (RECEIPT_REDISPLAY ? '発行済み（表示する）' : '発行済み') : 'PDF発行', '0.6');
+      if (plan.deferred) {
+        if (data.textReceiptIssued) setBtn(textBtn, RECEIPT_REDISPLAY, RECEIPT_REDISPLAY ? '発行済み（表示する）' : '発行済み', '0.6');
+        else if (data.textbookPaidAt) setBtn(textBtn, true, 'PDF発行', '1');
+        else setBtn(textBtn, false, 'テキスト代の入金確認後', '0.4');
+      }
+    }
+  }
+  window.renderReceiptButtons = renderReceiptButtons;
+
   async function generateDoc(type) {
     const name = document.getElementById('doc-name').textContent.trim() || 'お客様';
 
     // 見積書・請求書は未実装のため従来どおり「準備中」
-    if (type !== '領収書') {
+    if (type !== '領収書' && type !== '領収書（テキスト代）') {
       alert(type + 'の発行機能は準備中です。\n宛名：' + name);
       return;
     }
 
     const data = window.__appData || {};
+    const plan = receiptPlan(data);
+    const isText = type === '領収書（テキスト代）';
+    const f = isText
+      ? { issued: 'textReceiptIssued', at: 'textReceiptIssuedAt', name: 'textReceiptIssuedName', amount: 'textReceiptIssuedAmount' }
+      : { issued: 'receiptIssued', at: 'receiptIssuedAt', name: 'receiptIssuedName', amount: 'receiptIssuedAmount' };
+    // 領収書の日付＝入金日（受領日）。振込：管理者が入金確認時に入力した着金日（confirmedAt）／カード：Stripe の決済完了日（paidAt）。
+    // テキスト代の後払い分は、管理者が入力したテキスト代の着金日（textbookPaidAt）。
+    // 発行ボタンを押した日ではない。入金日が未記録の古いデータだけ、受講開始日→申込日で代用する。
+    const receiptDate = isText
+      ? data.textbookPaidAt?.toDate?.()
+      : (data.confirmedAt?.toDate?.() || data.paidAt?.toDate?.() || data.activeAt?.toDate?.() || data.createdAt?.toDate?.() || new Date());
+
+    if (isText && (!plan.deferred || !receiptDate)) {
+      alert('テキスト代の領収書は、テキスト代の入金が確認されてから発行できます。');
+      return;
+    }
 
     // 領収書は1回のみ発行可能（オンライン初任者の運用ルール）
-    if (data.receiptIssued) {
-      const issuedAt = data.receiptIssuedAt?.toDate?.();
+    if (data[f.issued]) {
+      if (RECEIPT_REDISPLAY) {
+        const amount = data[f.amount] != null ? data[f.amount] : (isText ? plan.textAmount : plan.mainAmount);
+        await showReceipt({ name: data[f.name] || name, amount, hasTextbook: !isText && amount === 39600, kind: isText ? 'text' : 'main', studentNo: data.studentNo, issuedAt: receiptDate });
+        return;
+      }
+      const issuedAt = data[f.at]?.toDate?.();
       alert(
         '領収書は既に発行済みです' + (issuedAt ? '（' + issuedAt.toLocaleDateString('ja-JP') + '発行）' : '') + '。\n'
         + '再発行はできません。発行し直しが必要な場合は「ご質問・お問い合わせ」よりご連絡ください。'
@@ -3264,43 +3341,63 @@
       return;
     }
 
-    if (!confirm('領収書を発行します。発行できるのは1回のみです。よろしいですか？')) return;
+    if (!confirm('領収書を発行します。発行できるのは1回のみです。よろしいですか？\n\n発行すると領収書が画面に表示されます。「🖨 印刷・PDFで保存」から印刷・保存してください。')) return;
 
-    const hasTextbook = data.textbook === 'purchase' || data.textbook === '購入（6,600円）';
-    const amount = hasTextbook ? 39600 : 33000;
-    // 領収書の日付＝入金日（受領日）。振込：管理者が入金確認時に入力した着金日（confirmedAt）／カード：Stripe の決済完了日（paidAt）。
-    // 発行ボタンを押した日ではない。入金日が未記録の古いデータだけ、受講開始日→申込日で代用する。
-    const receiptDate = data.confirmedAt?.toDate?.() || data.paidAt?.toDate?.() || data.activeAt?.toDate?.() || data.createdAt?.toDate?.() || new Date();
+    const amount = isText ? plan.textAmount : plan.mainAmount;
 
     try {
       const { doc, updateDoc, serverTimestamp } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
       await updateDoc(doc(window.__db, 'applications', window.__docId), {
-        receiptIssued: true,
-        receiptIssuedAt: serverTimestamp(),
-        receiptIssuedName: name,
-        receiptIssuedAmount: amount,
+        [f.issued]: true,
+        [f.at]: serverTimestamp(),
+        [f.name]: name,
+        [f.amount]: amount,
       });
-      data.receiptIssued = true; // ローカルキャッシュも更新
+      data[f.issued] = true; // ローカルキャッシュも更新
+      data[f.name] = name;
+      data[f.amount] = amount;
     } catch (e) {
       alert('領収書の発行記録に失敗しました：' + e.message);
       return;
     }
 
+    await showReceipt({ name, amount, hasTextbook: !isText && plan.mainHasTextbook, kind: isText ? 'text' : 'main', studentNo: data.studentNo, issuedAt: receiptDate });
+  }
+
+  // 領収書を画面いっぱいに表示する。印刷は表示中のボタンから行う
+  // （以前は print() の直後に印刷用の表示を戻していたため、スマホでは画面全体が印刷されたり、
+  //   発行の記録だけ残って何も表示されなかったりした）
+  async function showReceipt(d) {
     const sealUrl = await loadSealDataUrl();
     const area = document.getElementById('receipt-print-area');
-    area.innerHTML = `<div class="receipt-print-page">${receiptInnerHTML({ name, amount, hasTextbook, studentNo: data.studentNo, issuedAt: receiptDate, sealUrl })}</div>`;
+    area.innerHTML = `<div class="receipt-print-page">${receiptInnerHTML({ ...d, sealUrl })}</div>`;
 
-    // 画像のデコード完了を待ってから印刷する（data URLでもデコードは非同期のため、
+    // 画像のデコード完了を待ってから表示する（data URLでもデコードは非同期のため、
     // 待たずにprint()すると印影が真っ白＝枠線だけになることがある）
     const sealImg = area.querySelector('.receipt-seal');
     if (sealImg) {
-      try { await sealImg.decode(); } catch (e) { /* デコード失敗時はそのまま印刷を続行 */ }
+      try { await sealImg.decode(); } catch (e) { /* デコード失敗時はそのまま続行 */ }
     }
 
-    document.body.classList.add('receipt-print-mode');
-    window.print();
-    document.body.classList.remove('receipt-print-mode');
+    const viewer = document.getElementById('receipt-viewer');
+    viewer.style.display = 'block';
+    viewer.scrollTop = 0;
+    document.body.classList.add('receipt-print-mode'); // 印刷時だけ効く（@media print）。閉じるまで外さない
   }
+
+  function printReceiptView() {
+    try { window.print(); }
+    catch (e) { alert('この画面からは印刷できませんでした。スクリーンショットで保存するか、Safari・Chrome でマイページを開き直してください。'); }
+  }
+  window.printReceiptView = printReceiptView;
+
+  function closeReceiptView() {
+    document.getElementById('receipt-viewer').style.display = 'none';
+    document.body.classList.remove('receipt-print-mode');
+    // ボタンの「発行済み」表示を更新する
+    if (window.__appData) renderReceiptButtons(window.__appData, true, '');
+  }
+  window.closeReceiptView = closeReceiptView;
   window.generateDoc = generateDoc;
 
   // ===== テスト =====
@@ -3954,34 +4051,64 @@
   }
   window.changeCoursePassword = changeCoursePassword;
   // 変更届
+  // 変更届の欄（id）と、届に保存するときの項目名
+  const CHANGE_FIELD_IDS = {
+    sei: 'chg-sei', mei: 'chg-mei', seiKana: 'chg-sei-kana', meiKana: 'chg-mei-kana',
+    zip: 'chg-zip', address: 'chg-address', address2: 'chg-address2',
+    altZip: 'chg-alt-zip', altAddress: 'chg-alt-address', altAddress2: 'chg-alt-address2',
+    phone: 'chg-phone', email: 'chg-email',
+  };
+  // 一緒に送る項目のまとまり（どれかを書き直したら、まとまりごと送る。住所を建物名まで正しく反映するため）
+  const CHANGE_GROUPS = [['sei','mei'], ['seiKana','meiKana'], ['zip','address','address2'], ['altZip','altAddress','altAddress2'], ['phone'], ['email']];
+
+  // 今の登録内容（変更届の用紙に最初から入れておく値）
+  function currentChangeValues(d) {
+    const split = (full, s, m) => {
+      if (s || m) return [s || '', m || ''];
+      const parts = (full || '').split(/[\s　]+/).filter(Boolean);
+      return parts.length >= 2 ? [parts[0], parts.slice(1).join('　')] : ['', full || ''];
+    };
+    // 申込フォームで「姓名を分けない」を選んだ方（singleName）は、名の欄にまとめて入れる
+    const [sei, mei] = d.singleName && !d.sei && !d.mei ? ['', d.name || ''] : split(d.name, d.sei, d.mei);
+    const [seiKana, meiKana] = d.singleName && !d.seiFuri && !d.meiFuri ? ['', d.kana || ''] : split(d.kana, d.seiFuri, d.meiFuri);
+    // 別途郵送先は、申込フォームでは「〒郵便番号　住所」の1つの文字列で保存されている
+    let altZip = d.altZip || '', altAddress = d.altAddress || '';
+    if (!altZip) {
+      const m = /^〒\s*([0-9０-９\-－‐]*)[\s　]*(.*)$/.exec(altAddress);
+      if (m) { altZip = m[1]; altAddress = m[2]; }
+    }
+    return {
+      sei, mei, seiKana, meiKana,
+      zip: d.zip || '', address: d.address || d.address1 || '', address2: d.address2 || '',
+      altZip, altAddress: altAddress.trim(), altAddress2: d.altAddress2 || '',
+      phone: d.phone || '', email: '',
+    };
+  }
+
   function openChangeModal() {
     document.getElementById('change-modal').style.display = 'block';
-    ['chg-sei','chg-mei','chg-sei-kana','chg-mei-kana','chg-zip','chg-address','chg-address2',
-     'chg-alt-zip','chg-alt-address','chg-alt-address2','chg-phone','chg-email'].forEach(id => {
+    const cur = currentChangeValues(window.__appData || {});
+    window.__changeOrig = cur;
+    Object.entries(CHANGE_FIELD_IDS).forEach(([k, id]) => {
       const el = document.getElementById(id);
-      if (el) el.value = '';
+      if (el) el.value = cur[k] || '';
     });
   }
   function closeChangeModal() {
     document.getElementById('change-modal').style.display = 'none';
   }
   async function submitChange() {
-    const fields = {
-      sei: document.getElementById('chg-sei').value.trim(),
-      mei: document.getElementById('chg-mei').value.trim(),
-      seiKana: document.getElementById('chg-sei-kana').value.trim(),
-      meiKana: document.getElementById('chg-mei-kana').value.trim(),
-      zip: document.getElementById('chg-zip').value.trim(),
-      address: document.getElementById('chg-address').value.trim(),
-      address2: document.getElementById('chg-address2').value.trim(),
-      altZip: document.getElementById('chg-alt-zip').value.trim(),
-      altAddress: document.getElementById('chg-alt-address').value.trim(),
-      altAddress2: document.getElementById('chg-alt-address2').value.trim(),
-      phone: document.getElementById('chg-phone').value.trim(),
-      email: document.getElementById('chg-email').value.trim(),
-    };
+    const input = {};
+    Object.entries(CHANGE_FIELD_IDS).forEach(([k, id]) => { input[k] = (document.getElementById(id)?.value || '').trim(); });
+    // 書き直したまとまりだけを届に入れる（書き直していない項目は空欄＝変更なし。これまでの届と同じ形）
+    const orig = window.__changeOrig || {};
+    const fields = {};
+    Object.keys(CHANGE_FIELD_IDS).forEach(k => { fields[k] = ''; });
+    for (const g of CHANGE_GROUPS) {
+      if (g.some(k => input[k] !== (orig[k] || ''))) g.forEach(k => { fields[k] = input[k]; });
+    }
     const hasChange = Object.values(fields).some(v => v !== '');
-    if (!hasChange) { alert('変更内容を入力してください'); return; }
+    if (!hasChange) { alert('変更された項目がありません。変わったところを書き直してから送信してください。'); return; }
 
     const needsDoc = fields.sei || fields.mei || fields.zip || fields.address;
     const btn = document.getElementById('change-submit-btn');
