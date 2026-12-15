@@ -217,6 +217,8 @@
         padding: 30mm 22mm; font-family: 'Noto Sans JP', sans-serif; color: #000;
       }
       .receipt-viewer .receipt-name { width: auto; min-width: 320px; }
+      /* 発行済みの領収書の表示し直し（表示のみ）は印刷させない。印刷は発行時の1回のみ（運営の決定 2026-12-15） */
+      body.receipt-view-only > #receipt-viewer { display: none !important; }
     }
     /* 領収書は画面いっぱいに表示してから印刷する（スマホで印刷画面が出ない・画面全体が印刷される不具合への対策）
        画面用の指定は @media screen に入れる（印刷時の余白・幅の指定を上書きしないように） */
@@ -613,9 +615,10 @@
 
 <div id="receipt-viewer" class="receipt-viewer" style="display:none;">
   <div class="receipt-viewer-bar">
-    <button onclick="printReceiptView()" style="background:var(--teal);color:#fff;border:none;">🖨 印刷・PDFで保存</button>
+    <button id="receipt-print-btn" onclick="printReceiptView()" style="background:var(--teal);color:#fff;border:none;">🖨 印刷・PDFで保存</button>
     <button onclick="closeReceiptView()" style="background:#fff;color:var(--text-mid);border:1.5px solid var(--border);">閉じる</button>
-    <div class="receipt-viewer-note">印刷の画面が出ないときは、この画面をスクリーンショットで保存するか、LINE などのアプリの中ではなく Safari・Chrome でマイページを開き直してから「🖨 印刷・PDFで保存」を押してください。</div>
+    <div class="receipt-viewer-note" id="receipt-viewonly-note" style="display:none;color:#C62828;font-weight:700;">発行済みの領収書の表示のみです。印刷・再発行はできません。必要な場合は、このページ下の「ご質問・お問い合わせ」から事務局へご連絡ください。</div>
+    <div class="receipt-viewer-note" id="receipt-print-note">印刷の画面が出ないときは、この画面をスクリーンショットで保存するか、LINE などのアプリの中ではなく Safari・Chrome でマイページを開き直してから「🖨 印刷・PDFで保存」を押してください。</div>
   </div>
   <div id="receipt-print-area"></div>
 </div>
@@ -3256,8 +3259,9 @@
     }
   }
 
-  // 発行済みの領収書を、同じ内容（同じ日付・金額）で表示し直せるようにするか（運営の了解待ち。了解が出たら true）
-  const RECEIPT_REDISPLAY = false;
+  // 発行済みの領収書を、同じ内容（同じ日付・金額）で表示し直せるようにする。表示のみで印刷はできない
+  // （印刷は発行時の1回のみ。運営の決定 2026-12-15）
+  const RECEIPT_REDISPLAY = true;
 
   // 領収書の内訳。テキスト代を後払いにした申込（textbookDeferred、管理者が入金確認時に設定）は、
   // 受講料 33,000円 とテキスト代 6,600円 の2枚に分ける
@@ -3287,11 +3291,11 @@
       const sub = lockedSub;
       setBtn(mainBtn, false, sub, '0.4'); setBtn(textBtn, false, sub, '0.4');
     } else {
-      // 領収書は1回のみ発行。発行済みは、同じ領収書の表示し直しだけ（RECEIPT_REDISPLAY が true のとき）
+      // 領収書は1回のみ発行。発行済みは、同じ領収書の表示し直しだけ（印刷はできない。RECEIPT_REDISPLAY が true のとき）
       setBtn(mainBtn, !data.receiptIssued || RECEIPT_REDISPLAY,
-        data.receiptIssued ? (RECEIPT_REDISPLAY ? '発行済み（表示する）' : '発行済み') : 'PDF発行', '0.6');
+        data.receiptIssued ? (RECEIPT_REDISPLAY ? '発行済み（表示のみ）' : '発行済み') : 'PDF発行', '0.6');
       if (plan.deferred) {
-        if (data.textReceiptIssued) setBtn(textBtn, RECEIPT_REDISPLAY, RECEIPT_REDISPLAY ? '発行済み（表示する）' : '発行済み', '0.6');
+        if (data.textReceiptIssued) setBtn(textBtn, RECEIPT_REDISPLAY, RECEIPT_REDISPLAY ? '発行済み（表示のみ）' : '発行済み', '0.6');
         else if (data.textbookPaidAt) setBtn(textBtn, true, 'PDF発行', '1');
         else setBtn(textBtn, false, 'テキスト代の入金確認後', '0.4');
       }
@@ -3330,7 +3334,7 @@
     if (data[f.issued]) {
       if (RECEIPT_REDISPLAY) {
         const amount = data[f.amount] != null ? data[f.amount] : (isText ? plan.textAmount : plan.mainAmount);
-        await showReceipt({ name: data[f.name] || name, amount, hasTextbook: !isText && amount === 39600, kind: isText ? 'text' : 'main', studentNo: data.studentNo, issuedAt: receiptDate });
+        await showReceipt({ name: data[f.name] || name, amount, hasTextbook: !isText && amount === 39600, kind: isText ? 'text' : 'main', studentNo: data.studentNo, issuedAt: receiptDate }, true);
         return;
       }
       const issuedAt = data[f.at]?.toDate?.();
@@ -3367,7 +3371,8 @@
   // 領収書を画面いっぱいに表示する。印刷は表示中のボタンから行う
   // （以前は print() の直後に印刷用の表示を戻していたため、スマホでは画面全体が印刷されたり、
   //   発行の記録だけ残って何も表示されなかったりした）
-  async function showReceipt(d) {
+  // viewOnly：発行済みの領収書の表示し直し。印刷ボタンを出さず、印刷もさせない
+  async function showReceipt(d, viewOnly = false) {
     const sealUrl = await loadSealDataUrl();
     const area = document.getElementById('receipt-print-area');
     area.innerHTML = `<div class="receipt-print-page">${receiptInnerHTML({ ...d, sealUrl })}</div>`;
@@ -3380,12 +3385,17 @@
     }
 
     const viewer = document.getElementById('receipt-viewer');
+    document.getElementById('receipt-print-btn').style.display = viewOnly ? 'none' : '';
+    document.getElementById('receipt-print-note').style.display = viewOnly ? 'none' : '';
+    document.getElementById('receipt-viewonly-note').style.display = viewOnly ? '' : 'none';
     viewer.style.display = 'block';
     viewer.scrollTop = 0;
-    document.body.classList.add('receipt-print-mode'); // 印刷時だけ効く（@media print）。閉じるまで外さない
+    // 印刷時だけ効く（@media print）。閉じるまで外さない。表示のみのときは領収書を印刷させない
+    document.body.classList.add(viewOnly ? 'receipt-view-only' : 'receipt-print-mode');
   }
 
   function printReceiptView() {
+    if (document.body.classList.contains('receipt-view-only')) return;
     try { window.print(); }
     catch (e) { alert('この画面からは印刷できませんでした。スクリーンショットで保存するか、Safari・Chrome でマイページを開き直してください。'); }
   }
@@ -3393,7 +3403,7 @@
 
   function closeReceiptView() {
     document.getElementById('receipt-viewer').style.display = 'none';
-    document.body.classList.remove('receipt-print-mode');
+    document.body.classList.remove('receipt-print-mode', 'receipt-view-only');
     // ボタンの「発行済み」表示を更新する
     if (window.__appData) renderReceiptButtons(window.__appData, true, '');
   }
