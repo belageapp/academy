@@ -1265,6 +1265,7 @@
         <div style="flex:1;"><label style="font-size:11px;color:var(--text-mid);">せい（かな）</label><input id="chg-sei-kana" type="text" style="width:100%;margin-top:3px;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-family:inherit;"></div>
         <div style="flex:1;"><label style="font-size:11px;color:var(--text-mid);">めい（かな）</label><input id="chg-mei-kana" type="text" style="width:100%;margin-top:3px;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-family:inherit;"></div>
       </div>
+      <p style="font-size:11px;color:#888;margin-top:4px;">ふりがなはカタカナで入力しても、ひらがなで登録されます。</p>
       <p style="font-size:11px;color:#F57C00;margin-top:4px;">※氏名を変更する場合は、本人確認書類の提出が必要です。送信後に書類提出画面が表示されます。</p>
     </div>
 
@@ -4060,6 +4061,12 @@
     }
   }
   window.changeCoursePassword = changeCoursePassword;
+  // ふりがな：カタカナ（全角・半角）で入力されてもひらがなで登録する（ローマ字は変えない）
+  function toHiragana(s) {
+    return (s || '')
+      .replace(/[\uFF61-\uFF9F]+/g, m => m.normalize('NFKC'))
+      .replace(/[\u30A1-\u30F6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+  }
   // 変更届
   // 変更届の欄（id）と、届に保存するときの項目名
   const CHANGE_FIELD_IDS = {
@@ -4110,6 +4117,7 @@
   async function submitChange() {
     const input = {};
     Object.entries(CHANGE_FIELD_IDS).forEach(([k, id]) => { input[k] = (document.getElementById(id)?.value || '').trim(); });
+    input.seiKana = toHiragana(input.seiKana); input.meiKana = toHiragana(input.meiKana);
     // 書き直したまとまりだけを届に入れる（書き直していない項目は空欄＝変更なし。これまでの届と同じ形）
     const orig = window.__changeOrig || {};
     const fields = {};
