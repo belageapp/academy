@@ -1593,6 +1593,7 @@
                     <li>「メールアドレス変更希望」はログインのアカウントと結び付いているため、反映ボタンでは変わりません。申し込み詳細の「ログインメールアドレス変更」で変更してください。建物名等だけが書かれた届も自動では反映しないので、「✏️ 編集」で住所欄を直してください（どちらも反映時に注意が表示されます）</li>
                     <li>反映不要な内容（休講届・退講届など）は申し込み管理の「✏️ 編集」から該当受講生の情報を更新してください</li>
                     <li>対応完了後は届出書の「対応済みにする」ボタンをクリックしてステータスを更新します</li>
+                    <li>同じ受講生が同じ届出を2回出した場合は、片方を通常どおり対応し、残りの1件は「重複として閉じる」を押します。受講生へのお知らせは送られず、ステータスも変わりません。届出は消えずに「対応済み（重複）」として対応済みの一覧に残ります</li>
                   </ul>
 
                   <h4>主な操作</h4>
@@ -7942,7 +7943,9 @@ async function doLogin() {
             <div style="display:flex;align-items:center;gap:8px;">
               <span style="font-size:11px;color:#888;">${date}</span>
               ${isProcessed
-                ? '<span style="background:#E8F5E9;color:#2E7D32;padding:3px 10px;border-radius:10px;font-size:12px;font-weight:700;">対応済み</span>'
+                ? (t.duplicate
+                  ? '<span style="background:#F4F6F8;color:#616161;padding:3px 10px;border-radius:10px;font-size:12px;font-weight:700;">対応済み（重複）</span>'
+                  : '<span style="background:#E8F5E9;color:#2E7D32;padding:3px 10px;border-radius:10px;font-size:12px;font-weight:700;">対応済み</span>')
                 : '<span style="background:#FFF8E1;color:#F57C00;padding:3px 10px;border-radius:10px;font-size:12px;font-weight:700;">未対応</span>'}
             </div>
           </div>
@@ -7954,6 +7957,7 @@ async function doLogin() {
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             ${t.type === '変更届' && !t.applied ? `<button onclick="applyChange('${appId}','${todId}')" style="padding:6px 16px;background:#1A9AB0;color:white;border:none;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">📝 申込情報に反映</button>` : ''}
             ${!isProcessed ? `<button onclick="doneChange('${appId}','${todId}','${a.email||''}','${(name||'').replace(/'/g,"\\'")}','${t.type||''}')" style="padding:6px 16px;background:linear-gradient(135deg,var(--teal),var(--teal-dark));color:white;border:none;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">対応済みにする</button>` : ''}
+            ${!isProcessed ? `<button onclick="closeDuplicateChange('${appId}','${todId}','${t.type||''}')" style="padding:6px 16px;background:white;color:#616161;border:1px solid #BDBDBD;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">重複として閉じる</button>` : ''}
           </div>
         </div>`;
     }
@@ -8035,6 +8039,25 @@ async function doLogin() {
         source: 'auto',
       });
       alert('対応済みにしました');
+      loadChangeList();
+    } catch(e) {
+      alert('エラー：' + e.message);
+    }
+  }
+
+  // 同じ届出が2回出されたときの残りの1件を閉じる（受講生へのお知らせ・ステータス変更はしない。記録は残す）
+  async function closeDuplicateChange(appId, todId, type) {
+    const typeLabel = type || '届出';
+    if (!confirm(`この${typeLabel}を「重複」として閉じますか？\n\n受講生にはお知らせを送らず、ステータスも変わりません。届出は「対応済み（重複）」として対応済みの一覧に残ります。`)) return;
+    try {
+      const { doc, updateDoc, serverTimestamp } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+      await updateDoc(doc(window.__db, 'applications', appId, 'todoke', todId), {
+        status: 'done',
+        doneAt: serverTimestamp(),
+        duplicate: true,
+        duplicateClosedBy: window.__auth.currentUser?.email || '',
+      });
+      alert('重複として閉じました');
       loadChangeList();
     } catch(e) {
       alert('エラー：' + e.message);
@@ -8129,6 +8152,7 @@ async function doLogin() {
 
   window.loadChangeList = loadChangeList;
   window.doneChange = doneChange;
+  window.closeDuplicateChange = closeDuplicateChange;
   window.applyChange = applyChange;
 
   let __inquiryCache = [];
