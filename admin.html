@@ -1398,7 +1398,7 @@
                     <li><strong>フィルター</strong>：ステータス・キーワード・日付範囲・支払い方法で絞り込み。絞り込んだ状態でCSV出力されます。</li>
                     <li><strong>詳細ボタン</strong>：受講生の全情報・進捗チェックリスト・やりとり履歴を確認できる詳細画面を表示。</li>
                     <li><strong>✏️ 編集（管理者）</strong>：氏名・ふりがな・電話・住所・別途郵送先・テキスト（購入／不要）・OJT施設情報・管理者メモを直接編集できます。管理者メモは受講生には表示されません。</li>
-                    <li><strong>氏名・ふりがな欄は姓・名の2つに分かれています</strong>。住所など他の項目だけ直したい場合でも、姓・名の欄には現在の氏名が自動で入った状態で開きます（意図せず空欄で保存されることを防ぐためです）。保存すると姓＋全角スペース＋名の形で結合されます。ふりがな欄にカタカナ（全角・半角）を入れた場合は、ひらがなに直して保存されます（申込フォーム・マイページの変更届・変更届の「申込情報に反映」も同じ。ローマ字はそのまま）。</li>
+                    <li><strong>氏名・ふりがな欄は姓・名の2つに分かれています</strong>。住所など他の項目だけ直したい場合でも、姓・名の欄には現在の氏名が自動で入った状態で開きます（意図せず空欄で保存されることを防ぐためです）。保存すると姓＋全角スペース＋名の形で結合されます。ふりがな欄にカタカナ（全角・半角）を入れた場合は、ひらがなに直して保存されます（申込フォーム・マイページの変更届・変更届の「申込情報に反映」も同じ。ローマ字はそのまま）。氏名・ふりがなは、前後のスペースを取り、間のスペースは1つにそろえて保存されます（ローマ字の名前は半角、それ以外は全角）。</li>
                     <li><strong>振込入金確認ボタン</strong>：「入金待ち（振込）」の受講生に表示。クリックで受講確定に変更し入金確認メールを送信。</li>
                     <li><strong>CSV出力</strong>：現在の絞り込み結果を26列のCSVで出力（Excel対応・BOM付きUTF-8）。</li>
                     <li><strong>👁 受講生画面ボタン</strong>：詳細画面右上のボタンをクリックすると、その受講生のマイページをそのまま確認できます。ログイン不要。受講ステータス・書類提出フォーム・テキスト・OJT届出・修了証の表示状態を受講生目線で確認するときに使用します。</li>
@@ -5712,6 +5712,12 @@ async function doLogin() {
   // テキスト購入の判定（申込フォームの値「購入（6,600円）」と、古い申込の 'purchase'）
   function isTextbookPurchase(tb) { return tb === 'purchase' || tb === '購入（6,600円）'; }
 
+  // 氏名・ふりがな：前後のスペースを取り、間のスペース（全角・半角、いくつ続いても）は1つにする
+  // （ローマ字を含む名前は半角スペース、それ以外は全角スペース）
+  function normSpaces(s) {
+    const t = (s || '').trim();
+    return t.replace(/\s+/g, /[A-Za-zＡ-Ｚａ-ｚ]/.test(t) ? ' ' : '　');
+  }
   // ふりがな：カタカナ（全角・半角）で入力されてもひらがなで登録する（ローマ字は変えない）
   function toHiragana(s) {
     return (s || '')
@@ -5760,8 +5766,8 @@ async function doLogin() {
     const get = id => document.getElementById('aedit-'+id)?.value.trim() || '';
     const errEl = document.getElementById('aedit-error');
     errEl.textContent = '';
-    const sei = get('sei'), mei = get('mei');
-    const seiFuri = toHiragana(get('seiFuri')), meiFuri = toHiragana(get('meiFuri'));
+    const sei = normSpaces(get('sei')), mei = normSpaces(get('mei'));
+    const seiFuri = normSpaces(toHiragana(get('seiFuri'))), meiFuri = normSpaces(toHiragana(get('meiFuri')));
     if (!sei && !mei) {
       errEl.textContent = '氏名が空です。保存を中止しました。';
       return;
@@ -8099,13 +8105,13 @@ async function doLogin() {
 
       if (v('sei') || v('mei')) {
         const cur = splitNameForEdit(a.name, a.sei, a.mei);
-        const sei = v('sei') || cur.sei, mei = v('mei') || cur.mei;
+        const sei = normSpaces(v('sei')) || cur.sei, mei = normSpaces(v('mei')) || cur.mei;
         put('氏名', 'name', joinName(sei, mei));
         if (updates.name) { updates.sei = sei; updates.mei = mei; }
       }
       if (v('seiKana') || v('meiKana')) {
         const cur = splitNameForEdit(a.kana, a.seiFuri, a.meiFuri);
-        const seiFuri = toHiragana(v('seiKana')) || cur.sei, meiFuri = toHiragana(v('meiKana')) || cur.mei;
+        const seiFuri = normSpaces(toHiragana(v('seiKana'))) || cur.sei, meiFuri = normSpaces(toHiragana(v('meiKana'))) || cur.mei;
         put('ふりがな', 'kana', joinName(seiFuri, meiFuri));
         if (updates.kana) { updates.seiFuri = seiFuri; updates.meiFuri = meiFuri; }
       }

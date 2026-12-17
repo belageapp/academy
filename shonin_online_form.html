@@ -947,10 +947,14 @@ const fieldErrMap = {
         document.getElementById('error-banner').style.display = 'none';
       });
     });
-    // ふりがな欄はカタカナで入力されたら、欄を離れたときにひらがなへ変える
+    // ふりがな欄はカタカナで入力されたら、欄を離れたときにひらがなへ変える。氏名・ふりがなの余分なスペースも直す
     ['sei_kana', 'mei_kana'].forEach(id => {
       const el = document.getElementById(id);
-      if (el) el.addEventListener('blur', () => { el.value = toHiragana(el.value); });
+      if (el) el.addEventListener('blur', () => { el.value = normSpaces(toHiragana(el.value)); });
+    });
+    ['sei', 'mei'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('blur', () => { el.value = normSpaces(el.value); });
     });
     // 姓と名の区別がない名前（単一名）の切り替え
     const singleNameCb = document.getElementById('single-name');
@@ -1048,6 +1052,12 @@ const gLabels = document.querySelectorAll('[name="gender"]');
     return ok;
   }
 
+  // 氏名・ふりがな：前後のスペースを取り、間のスペース（全角・半角、いくつ続いても）は1つにする
+  // （ローマ字を含む名前は半角スペース、それ以外は全角スペース）
+  function normSpaces(s) {
+    const t = (s || '').trim();
+    return t.replace(/\s+/g, /[A-Za-zＡ-Ｚａ-ｚ]/.test(t) ? ' ' : '　');
+  }
   // ふりがな：カタカナ（全角・半角）で入力されてもひらがなで登録する（ローマ字は変えない）
   function toHiragana(s) {
     return (s || '')
@@ -1067,8 +1077,8 @@ const gLabels = document.querySelectorAll('[name="gender"]');
       payment:    fd.get('payment'),
       ojt:        fd.get('ojt'),
       ojtDeclared: fd.get('ojt') === 'ある' ? 'has' : 'none',
-      name:       isSingleName ? (fd.get('mei') || '') : (fd.get('sei') || '') + '　' + (fd.get('mei') || ''),
-      kana:       toHiragana(isSingleName ? (fd.get('mei_kana') || '') : (fd.get('sei_kana') || '') + '　' + (fd.get('mei_kana') || '')),
+      name:       isSingleName ? normSpaces(fd.get('mei')) : normSpaces(fd.get('sei')) + '　' + normSpaces(fd.get('mei')),
+      kana:       toHiragana(isSingleName ? normSpaces(fd.get('mei_kana')) : normSpaces(fd.get('sei_kana')) + '　' + normSpaces(fd.get('mei_kana'))),
       singleName: isSingleName,
       gender:     fd.get('gender'),
       birthdate: document.getElementById('birthdate').value,

@@ -4061,6 +4061,12 @@
     }
   }
   window.changeCoursePassword = changeCoursePassword;
+  // 氏名・ふりがな：前後のスペースを取り、間のスペース（全角・半角、いくつ続いても）は1つにする
+  // （ローマ字を含む名前は半角スペース、それ以外は全角スペース）
+  function normSpaces(s) {
+    const t = (s || '').trim();
+    return t.replace(/\s+/g, /[A-Za-zＡ-Ｚａ-ｚ]/.test(t) ? ' ' : '　');
+  }
   // ふりがな：カタカナ（全角・半角）で入力されてもひらがなで登録する（ローマ字は変えない）
   function toHiragana(s) {
     return (s || '')
@@ -4118,6 +4124,7 @@
     const input = {};
     Object.entries(CHANGE_FIELD_IDS).forEach(([k, id]) => { input[k] = (document.getElementById(id)?.value || '').trim(); });
     input.seiKana = toHiragana(input.seiKana); input.meiKana = toHiragana(input.meiKana);
+    ['sei', 'mei', 'seiKana', 'meiKana'].forEach(k => { input[k] = normSpaces(input[k]); });
     // 書き直したまとまりだけを届に入れる（書き直していない項目は空欄＝変更なし。これまでの届と同じ形）
     const orig = window.__changeOrig || {};
     const fields = {};
