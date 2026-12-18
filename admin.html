@@ -6803,7 +6803,7 @@ async function doLogin() {
       return `<tr>
         <td>${statusBadge}${studentReportTag}</td>
         <td><button onclick="openDetail('${a.__id}')" class="detail-btn" style="margin-bottom:4px;">詳細</button><br>${actionHtml}${rejectReportBtn}</td>
-        <td><strong>${name}</strong><br><span style="font-size:11px;color:#888;">${a.email||''}</span></td>
+        <td><strong>${name}</strong><br><span style="font-size:11px;color:#888;">${a.studentNo || ''}</span><br><span style="font-size:11px;color:#888;">${a.email||''}</span></td>
         <td>${facilityName}${facilityLogBtn}</td>
         <td>${period}</td>
         <td>${note}</td>
